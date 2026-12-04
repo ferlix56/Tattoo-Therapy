@@ -1,49 +1,23 @@
-# Tattoo Therapy — Portfolio Launch Update
+# Tattoo Therapy — Refined Website Update
 
-This version replaces the stock portfolio photographs with selected images supplied for the artist and builds the first live portfolio around the current work. It keeps the neon-red / charcoal brand direction and is ready for GitHub Pages.
+This package is a visual refinement of the current GitHub Pages website. It keeps the existing page content and interactions, but updates the overall layout and uses a transparent PNG wordmark.
 
-## What's included
+## What's changed
+- Removed the rectangular black background from the top-left wordmark by creating a true transparent PNG. The same transparent wordmark is used in the loading screen and footer.
+- Reworked the page into a calmer editorial layout with more whitespace, clearer visual hierarchy, a cleaner image frame, and restrained red accents.
+- Refined portfolio cards, review strip, signature section, cover-up comparison cards, contact cards, and mobile layouts.
+- Kept portfolio category filters, lightbox, mobile navigation, WhatsApp, phone, Instagram, Google Maps and Google review links.
+- All image paths remain relative and work with GitHub Pages at `/Tattoo-Therapy/`.
 
-- `index.html` — responsive landing page, Google review highlight, portfolio, signature work, before/after cover-ups, contact and booking links
-- `styles.css` — neon red, charcoal and warm-ivory visual theme
-- `script.js` — mobile navigation, category filters, lightbox, scroll reveals and WhatsApp booking link
-- `favicon.svg` — matching browser icon
-- `assets/brand/` — supplied horizontal neon wordmark and circular studio mark
-- `assets/portfolio/` — selected completed tattoo photographs, optimised for the site
-- `assets/coverups/` — four before/after examples cropped from the supplied comparison photos
-
-## Business information shown
-
-Checked against the public business listing on 4 December 2026:
-
-- Business: Tattoo Therapy
-- Address: Protara 266, Paralimni, Ammochostos 5296, Cyprus
-- Phone: +357 96 600697
-- Instagram: https://www.instagram.com/tattootherapycy/
-- Google rating: 4.9/5 from 433 reviews at the time checked
-- Google Business profile: https://share.google/9u85vwaJKmzloQsqD
-
-The rating and review count are a snapshot and may change. The website links to the public Google profile so visitors can read the original reviews.
-
-## Publish to the existing GitHub Pages repository
-
-1. Extract this ZIP.
+## Publish to GitHub Pages
+1. Extract the ZIP.
 2. Open `https://github.com/ferlix56/Tattoo-Therapy`.
 3. Choose **Add file → Upload files**.
-4. Upload the contents of this folder directly into the repository root, including the complete `assets` folder. Replace the old versions of `index.html`, `styles.css`, `script.js`, `README.md` and `favicon.svg`.
-5. Commit the changes to `main`.
+4. Upload/replace all files and folders from this package at the repository root (do not upload the parent folder itself).
+5. Commit to `main`. GitHub Pages will deploy the updated files.
 
-Keep GitHub Pages configured to deploy from `main` and `/(root)`. All image and stylesheet paths are relative, so they work on `https://ferlix56.github.io/Tattoo-Therapy/`.
-
-## Later updates
-
-When the artist sends sleeve photographs, add them to `assets/portfolio/`, then add matching cards in the `.portfolio-grid` section of `index.html`. The existing category filters and lightbox will continue to work. A custom domain can be connected separately when `tattootherapy.cy` is ready.
-
-## Before promoting the site
-
-- Confirm the phone/WhatsApp number is the preferred booking line.
-- Confirm the address pin and business details with the artist.
-- Obtain permission from clients to publish identifiable tattoo/body photographs on the public website.
-- Add the artist's preferred bio, booking terms and opening hours once confirmed.
-
-No studio-hours or email details have been invented. The site currently does not display them.
+## Notes
+- This package is not live until committed to the repository.
+- Confirm client permission before publishing tattoo photographs.
+- Google rating/review count are a snapshot from the public listing and can change.
+- The artist's sleeves can be added later to the portfolio without changing the layout.
