@@ -6,11 +6,11 @@ This package is a mobile-optimised update for the Tattoo Therapy website in Para
 
 - **Actual studio favicon:** browser-tab and Apple touch icons are cropped from the circular Tattoo Therapy neon emblem (brain and tattoo needle), not a generic icon.
 - **Transparent header/footer wordmark:** retains the existing alpha-transparent script wordmark.
-- **Instagram branding:** the header and contact card use a proper inline Instagram outline mark linked to `@tattootherapycy`.
+- **Instagram branding:** the header and contact card use a proper inline Instagram outline mark linked to `@tattootherapycy`. All external-link and directional arrows are now inline SVG icons rather than Unicode symbols, avoiding iOS blue emoji-style arrow tiles.
 - **Artist section:** includes the supplied photograph of the artist working and an edited version of the artist's story supplied by the studio.
 - **Featured project carousel:** four real portfolio images rotate automatically every 5 seconds, with manual arrows, dots and touch swipe. Autoplay pauses while hovered/focused, when off-screen or when the browser tab is hidden, and respects reduced-motion preferences.
 - **Google reviews panel:** shows four selected five-star review excerpts transcribed from screenshots supplied by the studio. The reviews rotate automatically every 7 seconds, include reviewer attribution and link back to the Google listing. The review feed is stored in `assets/data/google-reviews.json`; it is manually curated and does not yet auto-sync because Google API access is still pending.
-- **Mobile refinements:** improved type sizes and spacing, readable review and contact cards, horizontally scrollable filters, larger touch controls, better phone/tablet header, and consistent vector contact icons. The persistent floating booking bar has been removed; booking remains available in the header/hero and contact section.
+- **Mobile refinements:** improved type sizes and spacing, readable review and contact cards, wrapped portfolio filters (no sideways chip scroller), larger touch controls, better phone/tablet header, and consistent vector contact icons. The document root is clipped to the viewport with horizontal touch panning disabled to prevent accidental sideways page movement on iPhone Safari. The persistent floating booking bar has been removed; booking remains available in the header/hero and contact section.
 - **Existing portfolio:** retains category filters, lightbox, signature collection, cover-up before/after pairs, contact links, WhatsApp booking, Google Maps and responsive navigation.
 
 ## Publishing through Cloudflare Pages
@@ -54,3 +54,10 @@ The `4.9/5` and `433` review figures shown in the page are a snapshot from the p
 ## Current status
 
 This ZIP is a local deployable package. It has **not** been pushed to GitHub and will not appear on the live site until you upload and commit it; Cloudflare should then deploy automatically.
+
+
+## Latest mobile fix (4 December 2026)
+
+- Replaced all external-link arrow symbols with consistent inline SVG arrows. Replaced carousel navigation, scroll-down, and back-to-top arrow glyphs with SVG icons.
+- Added root-level horizontal overflow clipping and disabled horizontal page panning while preserving pinch zoom and vertical scrolling.
+- Changed mobile portfolio filters from a horizontally scrollable row to a wrapped multi-row layout, so visitors do not need to swipe sideways to find a category.

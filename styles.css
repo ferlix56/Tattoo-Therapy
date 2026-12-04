@@ -6,9 +6,13 @@
   --serif:"Cormorant Garamond",Georgia,serif;--sans:"DM Sans",Arial,sans-serif;--max:1380px;
 }
 *{box-sizing:border-box}
-html{scroll-behavior:smooth;scroll-padding-top:88px}
-body{margin:0;background:var(--bg);color:var(--ink);font-family:var(--sans);font-weight:300;letter-spacing:.015em;overflow-x:hidden}
+html{scroll-behavior:smooth;scroll-padding-top:88px;max-width:100%;overflow-x:clip;overscroll-behavior-x:none}
+body{position:relative;width:100%;max-width:100%;min-width:0;margin:0;background:var(--bg);color:var(--ink);font-family:var(--sans);font-weight:300;letter-spacing:.015em;overflow-x:clip;overscroll-behavior-x:none;touch-action:pan-y pinch-zoom}
 body.loading,body.lightbox-open{overflow:hidden}
+@supports not (overflow:clip){html,body{overflow-x:hidden}}
+/* Keep every major layout region inside the device viewport. */
+main,header,footer,section,.hero,.trust-bar,.reviews-section,.artist-section,.contact-section,.footer{max-width:100%;min-width:0}
+
 a{color:inherit;text-decoration:none}button{font:inherit;color:inherit}img{display:block;max-width:100%}
 .grain{position:fixed;inset:0;z-index:90;pointer-events:none;opacity:.022;background-image:url("data:image/svg+xml,%3Csvg viewBox='0 0 180 180' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.82' numOctaves='4' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)' opacity='.5'/%3E%3C/svg%3E")}
 .loader{position:fixed;inset:0;z-index:120;background:#080707;display:flex;flex-direction:column;justify-content:center;align-items:center;gap:22px;transition:opacity .55s ease,visibility .55s ease}.loader.done{opacity:0;visibility:hidden}.loader img{width:min(310px,67vw);height:auto;object-fit:contain;filter:drop-shadow(0 0 10px rgba(220,38,49,.24))}.loader-line{width:105px;height:1px;background:#302426;overflow:hidden}.loader-line i{display:block;height:100%;background:var(--red);animation:loading 1.1s ease forwards}@keyframes loading{from{width:0}to{width:100%}}
@@ -235,9 +239,8 @@ h1,h2{font-family:var(--serif);font-weight:500;letter-spacing:-.035em;line-heigh
   .section-heading{margin-bottom:25px}
   .section-heading h2{font-size:clamp(43px,11.5vw,54px);line-height:.94}
   .section-heading>p{font-size:18px;line-height:1.4;margin-top:16px}
-  .filters{display:flex;flex-wrap:nowrap;overflow-x:auto;gap:18px;margin:0 -20px 20px;padding:0 20px 3px;scrollbar-width:none;-webkit-overflow-scrolling:touch;overscroll-behavior-x:contain}
-  .filters::-webkit-scrollbar{display:none}
-  .filter{flex:0 0 auto;min-height:43px;font-size:9px;letter-spacing:.1em;padding:11px 0;white-space:nowrap}
+  .filters{display:flex;flex-wrap:wrap;overflow:visible;gap:6px 16px;margin:0 0 20px;padding:0 0 8px;scrollbar-width:none;overscroll-behavior:contain}
+  .filter{flex:0 1 auto;min-height:40px;font-size:9px;letter-spacing:.1em;padding:9px 0;white-space:normal}
   .portfolio-grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:22px 12px}
   .portfolio-card{grid-column:span 1}
   .portfolio-card.card-wide{grid-column:span 2}
@@ -348,3 +351,20 @@ h1,h2{font-family:var(--serif);font-weight:500;letter-spacing:-.035em;line-heigh
   .portfolio-image .image-open{opacity:1;transform:none}
   .button:hover{transform:none}
 }
+
+
+/* Platform-independent SVG arrows: never fall back to emoji glyph presentation. */
+.external-icon,.direction-icon{display:inline-block;width:12px;height:12px;flex:none;vertical-align:-2px;fill:none;stroke:currentColor;stroke-width:1.9;stroke-linecap:round;stroke-linejoin:round}
+.external-icon{margin-left:6px}
+.direction-icon{width:15px;height:15px;vertical-align:middle}
+.direction-icon.direction-down,.direction-icon.direction-up{width:14px;height:14px}
+.feature-arrow .direction-icon{width:19px;height:19px;margin:0}
+.image-open .external-icon{width:17px;height:17px;margin:0;stroke-width:2}
+.button .external-icon{width:13px;height:13px}
+.header-book .external-icon{color:var(--red);margin-left:8px}
+.trust-link .external-icon,.text-link .external-icon,.contact-card em .external-icon,.footer-links .external-icon{color:var(--red)}
+.contact-card em .external-icon{width:10px;height:10px}
+.review-source .external-icon{width:11px;height:11px}
+.hero-review small .external-icon{width:10px;height:10px}
+.footer-links .external-icon{width:10px;height:10px}
+@media(max-width:760px){.image-open .external-icon{width:17px;height:17px}.filters{max-width:100%}.filter{min-width:0}}
