@@ -1,42 +1,97 @@
-window.addEventListener("load",()=>{document.querySelector(".loader").classList.add("done");document.body.classList.remove("loading")});
-document.body.classList.add("loading");
-const menu=document.getElementById("menu"),nav=document.getElementById("nav");
-menu.addEventListener("click",()=>{const open=nav.classList.toggle("open");menu.setAttribute("aria-expanded",String(open));});
-nav.querySelectorAll("a").forEach(a=>a.addEventListener("click",()=>{nav.classList.remove("open");menu.setAttribute("aria-expanded","false");}));
-document.getElementById("year").textContent=new Date().getFullYear();
+// Tattoo Therapy — navigation, portfolio filters, lightbox and booking links.
+window.addEventListener("load", () => {
+  const loader = document.querySelector(".loader");
+  if (loader) loader.classList.add("done");
+  document.body.classList.remove("loading");
+});
 
-// Set the artist's WhatsApp number here: country code + number, digits only.
-const WHATSAPP_NUMBER="357XXXXXXXXX";
-const message="Hello Tattoo Therapy! I'd like to discuss a tattoo idea and booking.";
-document.getElementById("whatsapp").href=`https://wa.me/${WHATSAPP_NUMBER}?text=${encodeURIComponent(message)}`;
+const menuToggle = document.getElementById("menuToggle");
+const nav = document.getElementById("nav");
+if (menuToggle && nav) {
+  menuToggle.addEventListener("click", () => {
+    const isOpen = nav.classList.toggle("open");
+    menuToggle.setAttribute("aria-expanded", String(isOpen));
+    menuToggle.setAttribute("aria-label", isOpen ? "Close navigation" : "Open navigation");
+  });
+  nav.querySelectorAll("a").forEach((link) => link.addEventListener("click", () => {
+    nav.classList.remove("open");
+    menuToggle.setAttribute("aria-expanded", "false");
+    menuToggle.setAttribute("aria-label", "Open navigation");
+  }));
+}
 
-// Portfolio filters
-document.querySelectorAll(".filter").forEach(button=>button.addEventListener("click",()=>{
-  document.querySelectorAll(".filter").forEach(b=>b.classList.remove("active"));button.classList.add("active");
-  const filter=button.dataset.filter;
-  document.querySelectorAll(".work-card").forEach(card=>card.classList.toggle("hidden",filter!=="all"&&card.dataset.category!==filter));
-}));
+document.getElementById("year").textContent = String(new Date().getFullYear());
 
-// Portfolio image viewer
-const lightbox=document.getElementById("lightbox"),lightboxImg=lightbox.querySelector("img"),lightboxText=lightbox.querySelector("p");
-document.querySelectorAll(".work-image").forEach(button=>button.addEventListener("click",()=>{
-  lightboxImg.src=button.dataset.full;lightboxImg.alt=button.querySelector("img").alt;
-  lightboxText.textContent=button.closest(".work-card").querySelector(".work-caption span").textContent;
-  lightbox.classList.add("open");
-}));
-function closeLightbox(){lightbox.classList.remove("open");lightboxImg.src="";}
-lightbox.querySelector(".lightbox-close").addEventListener("click",closeLightbox);
-lightbox.addEventListener("click",e=>{if(e.target===lightbox)closeLightbox();});
-document.addEventListener("keydown",e=>{if(e.key==="Escape")closeLightbox();});
+// WhatsApp booking with a pre-filled enquiry message.
+const whatsappButton = document.getElementById("whatsappButton");
+if (whatsappButton) {
+  const message = "Hello Tattoo Therapy! I'd like to discuss a tattoo idea and booking.";
+  whatsappButton.href = `https://wa.me/35796600697?text=${encodeURIComponent(message)}`;
+}
 
-// Reveal sections on scroll
-const observer=new IntersectionObserver(entries=>entries.forEach(entry=>{if(entry.isIntersecting){entry.target.classList.add("visible");observer.unobserve(entry.target);}}),{threshold:.12});
-document.querySelectorAll(".reveal").forEach(el=>observer.observe(el));
+// Portfolio category filters.
+const filterButtons = [...document.querySelectorAll(".filter")];
+const portfolioCards = [...document.querySelectorAll(".portfolio-card")];
+filterButtons.forEach((button) => {
+  button.addEventListener("click", () => {
+    filterButtons.forEach((item) => item.classList.toggle("active", item === button));
+    const filter = button.dataset.filter;
+    portfolioCards.forEach((card) => {
+      const categories = (card.dataset.category || "").split(/\s+/);
+      card.classList.toggle("is-hidden", filter !== "all" && !categories.includes(filter));
+    });
+  });
+});
 
-// Highlight current navigation section
-const sections=[...document.querySelectorAll("main section[id],main section")];
-const navLinks=[...document.querySelectorAll(".nav-link")];
-const activeObserver=new IntersectionObserver(entries=>entries.forEach(entry=>{
-  if(entry.isIntersecting){const id=entry.target.id;navLinks.forEach(link=>link.classList.toggle("active",link.getAttribute("href")==="#"+id));}
-}),{rootMargin:"-35% 0px -55% 0px"});
-["top","work","artist","studio","contact"].forEach(id=>{const el=document.getElementById(id);if(el)activeObserver.observe(el);});
+// Accessible portfolio lightbox.
+const lightbox = document.getElementById("lightbox");
+if (lightbox) {
+  const lightboxImage = lightbox.querySelector("img");
+  const lightboxCaption = lightbox.querySelector("p");
+  const closeButton = lightbox.querySelector(".lightbox-close");
+  document.querySelectorAll(".portfolio-image").forEach((button) => {
+    button.addEventListener("click", () => {
+      lightboxImage.src = button.dataset.full;
+      lightboxImage.alt = button.querySelector("img").alt;
+      lightboxCaption.textContent = button.dataset.caption || "Tattoo Therapy portfolio";
+      lightbox.classList.add("open");
+      document.body.classList.add("lightbox-open");
+      closeButton.focus();
+    });
+  });
+  const closeLightbox = () => {
+    lightbox.classList.remove("open");
+    document.body.classList.remove("lightbox-open");
+    lightboxImage.src = "";
+  };
+  closeButton.addEventListener("click", closeLightbox);
+  lightbox.addEventListener("click", (event) => {
+    if (event.target === lightbox) closeLightbox();
+  });
+  document.addEventListener("keydown", (event) => {
+    if (event.key === "Escape" && lightbox.classList.contains("open")) closeLightbox();
+  });
+}
+
+// Scroll reveal and section-aware navigation.
+const revealObserver = new IntersectionObserver((entries, observer) => {
+  entries.forEach((entry) => {
+    if (entry.isIntersecting) {
+      entry.target.classList.add("visible");
+      observer.unobserve(entry.target);
+    }
+  });
+}, { threshold: 0.1 });
+document.querySelectorAll(".reveal").forEach((element) => revealObserver.observe(element));
+
+const navLinks = [...document.querySelectorAll(".nav-link")];
+const sections = ["home", "portfolio", "signature", "coverups", "contact"]
+  .map((id) => document.getElementById(id)).filter(Boolean);
+const sectionObserver = new IntersectionObserver((entries) => {
+  entries.forEach((entry) => {
+    if (entry.isIntersecting) {
+      navLinks.forEach((link) => link.classList.toggle("active", link.getAttribute("href") === `#${entry.target.id}`));
+    }
+  });
+}, { rootMargin: "-38% 0px -52% 0px" });
+sections.forEach((section) => sectionObserver.observe(section));
