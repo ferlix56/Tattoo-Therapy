@@ -1,1 +1,30 @@
-[]
+[
+  {
+    "author_name": "Joe Reed",
+    "rating": 5,
+    "text": "Had a great experience with Simon! He was really friendly, professional and made me feel comfortable from start to finish. The tattoo came out even better than I expected…",
+    "relative_time_description": "1 month ago",
+    "source": "Google"
+  },
+  {
+    "author_name": "Physiotherapie & Heilpraktik \\ Dobro",
+    "rating": 5,
+    "text": "I came in with a rough concept, and he turned it into an absolute masterpiece. He really listened to my ideas and elevated the design into something even better than I imagined…",
+    "relative_time_description": "1 week ago",
+    "source": "Google"
+  },
+  {
+    "author_name": "Jessie Duffield",
+    "rating": 5,
+    "text": "This is the only place I will go to get tattoos. I highly recommend them, everyone there is lovely and welcoming and very patient with you. I have known Simon for 2 years now and he has always made me happy with the results of my tattoos…",
+    "relative_time_description": "4 months ago",
+    "source": "Google"
+  },
+  {
+    "author_name": "LauraSimona",
+    "rating": 5,
+    "text": "I had a wonderful experience! Simon did an amazing job with my three new tattoos. He took his time, worked with great care and precision, and maintained a very clean and professional environment. I especially recommend him for fine-line tattoos…",
+    "relative_time_description": "4 weeks ago",
+    "source": "Google"
+  }
+]

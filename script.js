@@ -31,8 +31,39 @@ if (whatsappButton) {
   whatsappButton.href = `https://wa.me/35796600697?text=${encodeURIComponent(message)}`;
 }
 
-// Featured projects carousel. Autoplay pauses for reduced-motion preferences,
-// keyboard focus and pointer hover. Manual controls remain available.
+// Shared carousel helpers: touch swipe, visibility and preference handling.
+const prefersReducedMotion = window.matchMedia("(prefers-reduced-motion: reduce)");
+function addSwipeNavigation(element, onPrevious, onNext) {
+  if (!element) return;
+  let startX = null;
+  let startY = null;
+  element.addEventListener("pointerdown", (event) => {
+    if (event.pointerType !== "touch") return;
+    startX = event.clientX;
+    startY = event.clientY;
+  }, { passive: true });
+  element.addEventListener("pointerup", (event) => {
+    if (startX === null || startY === null || event.pointerType !== "touch") return;
+    const deltaX = event.clientX - startX;
+    const deltaY = event.clientY - startY;
+    startX = null;
+    startY = null;
+    if (Math.abs(deltaX) < 45 || Math.abs(deltaX) < Math.abs(deltaY) * 1.2) return;
+    if (deltaX < 0) onNext(); else onPrevious();
+  }, { passive: true });
+  element.addEventListener("pointercancel", () => { startX = null; startY = null; }, { passive: true });
+}
+function watchCarouselVisibility(element, callback) {
+  if (!("IntersectionObserver" in window)) return () => {};
+  const observer = new IntersectionObserver((entries) => {
+    callback(Boolean(entries[0]?.isIntersecting));
+  }, { threshold: 0.15 });
+  observer.observe(element);
+  return () => observer.disconnect();
+}
+
+// Featured projects carousel: starts automatically every five seconds.
+// It pauses on hover/focus, when off-screen or when the browser tab is hidden.
 const featuredCarousel = document.querySelector("[data-featured-carousel]");
 if (featuredCarousel) {
   const slides = [...featuredCarousel.querySelectorAll(".feature-slide")];
@@ -43,17 +74,17 @@ if (featuredCarousel) {
   const dotsWrap = featuredCarousel.querySelector(".feature-dots");
   const previous = featuredCarousel.querySelector("[data-feature-prev]");
   const next = featuredCarousel.querySelector("[data-feature-next]");
-  const prefersReducedMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
   let activeIndex = 0;
   let timer = null;
   let paused = false;
+  let inView = true;
 
   const dots = slides.map((slide, index) => {
     const dot = document.createElement("button");
     dot.type = "button";
     dot.className = "feature-dot";
     dot.setAttribute("aria-label", `Show featured project ${index + 1}`);
-    dot.addEventListener("click", () => showSlide(index));
+    dot.addEventListener("click", () => { showSlide(index); startTimer(); });
     dotsWrap?.append(dot);
     return dot;
   });
@@ -75,24 +106,29 @@ if (featuredCarousel) {
     if (count) count.textContent = `${String(activeIndex + 1).padStart(2, "0")} / ${String(slides.length).padStart(2, "0")}`;
     if (live) live.textContent = `Featured project ${activeIndex + 1} of ${slides.length}: ${slide.dataset.title || "Tattoo Therapy work"}`;
   }
-
   function stopTimer() {
     if (timer) window.clearInterval(timer);
     timer = null;
   }
   function startTimer() {
     stopTimer();
-    if (prefersReducedMotion || paused || slides.length < 2) return;
-    timer = window.setInterval(() => showSlide(activeIndex + 1), 6500);
+    if (prefersReducedMotion.matches || paused || !inView || document.hidden || slides.length < 2) return;
+    timer = window.setInterval(() => showSlide(activeIndex + 1), 5000);
   }
-  previous?.addEventListener("click", () => { showSlide(activeIndex - 1); startTimer(); });
-  next?.addEventListener("click", () => { showSlide(activeIndex + 1); startTimer(); });
+  const goPrevious = () => { showSlide(activeIndex - 1); startTimer(); };
+  const goNext = () => { showSlide(activeIndex + 1); startTimer(); };
+  previous?.addEventListener("click", goPrevious);
+  next?.addEventListener("click", goNext);
   featuredCarousel.addEventListener("mouseenter", () => { paused = true; stopTimer(); });
   featuredCarousel.addEventListener("mouseleave", () => { paused = false; startTimer(); });
   featuredCarousel.addEventListener("focusin", () => { paused = true; stopTimer(); });
   featuredCarousel.addEventListener("focusout", (event) => {
     if (!featuredCarousel.contains(event.relatedTarget)) { paused = false; startTimer(); }
   });
+  addSwipeNavigation(featuredCarousel, goPrevious, goNext);
+  watchCarouselVisibility(featuredCarousel, (visible) => { inView = visible; startTimer(); });
+  document.addEventListener("visibilitychange", startTimer);
+  prefersReducedMotion.addEventListener?.("change", startTimer);
   showSlide(0);
   startTimer();
 }
@@ -141,9 +177,8 @@ if (lightbox) {
   });
 }
 
-// Google review carousel. It only renders review records from the local data
-// file when genuine text, author and a rating >= 4.5 are supplied. No sample or
-// invented testimonials are displayed. Google API synchronisation is separate.
+// Google review carousel. Selected excerpts are transcribed from genuine
+// five-star reviews supplied by the studio; full reviews remain available on Google.
 const reviewSpotlight = document.getElementById("reviewSpotlight");
 const reviewControls = document.getElementById("reviewControls");
 if (reviewSpotlight) {
@@ -152,11 +187,15 @@ if (reviewSpotlight) {
   const reviewDate = document.getElementById("reviewDate");
   const reviewStars = document.getElementById("reviewStars");
   const reviewPosition = document.getElementById("reviewPosition");
+  const reviewSource = document.getElementById("reviewSource");
   const prevReview = document.getElementById("reviewPrev");
   const nextReview = document.getElementById("reviewNext");
+  const reviewDisplay = reviewSpotlight.closest(".reviews-display");
   let reviews = [];
   let reviewIndex = 0;
   let reviewTimer = null;
+  let reviewPaused = false;
+  let reviewInView = true;
 
   const safeText = (value, fallback = "") => typeof value === "string" && value.trim() ? value.trim() : fallback;
   function renderReview(index) {
@@ -164,13 +203,16 @@ if (reviewSpotlight) {
     reviewIndex = (index + reviews.length) % reviews.length;
     const review = reviews[reviewIndex];
     const rating = Number(review.rating);
+    reviewSpotlight.classList.add("is-transitioning");
+    window.setTimeout(() => reviewSpotlight.classList.remove("is-transitioning"), prefersReducedMotion.matches ? 0 : 160);
     reviewText.textContent = safeText(review.text, "Read this client's original review on Google.");
     reviewAuthor.textContent = safeText(review.author_name || review.author, "Google reviewer");
-    reviewDate.textContent = safeText(review.relative_time_description || review.date, "Google review");
+    reviewDate.textContent = `${safeText(review.relative_time_description || review.date, "Google review")} · Google review`;
     reviewStars.textContent = "★★★★★";
     reviewStars.hidden = false;
     reviewStars.setAttribute("aria-label", `${rating} out of 5 stars`);
-    reviewPosition.textContent = `${String(reviewIndex + 1).padStart(2, "0")} / ${String(reviews.length).padStart(2, "0")}`;
+    if (reviewPosition) reviewPosition.textContent = `${String(reviewIndex + 1).padStart(2, "0")} / ${String(reviews.length).padStart(2, "0")}`;
+    if (reviewSource) reviewSource.href = safeText(review.url, "https://share.google/9u85vwaJKmzloQsqD");
   }
   function stopReviewTimer() {
     if (reviewTimer) window.clearInterval(reviewTimer);
@@ -178,27 +220,37 @@ if (reviewSpotlight) {
   }
   function startReviewTimer() {
     stopReviewTimer();
-    if (reviews.length > 1 && !window.matchMedia("(prefers-reduced-motion: reduce)").matches) {
-      reviewTimer = window.setInterval(() => renderReview(reviewIndex + 1), 8000);
+    if (reviews.length > 1 && !prefersReducedMotion.matches && !reviewPaused && reviewInView && !document.hidden) {
+      reviewTimer = window.setInterval(() => renderReview(reviewIndex + 1), 7000);
     }
   }
-  prevReview?.addEventListener("click", () => { renderReview(reviewIndex - 1); startReviewTimer(); });
-  nextReview?.addEventListener("click", () => { renderReview(reviewIndex + 1); startReviewTimer(); });
-  reviewSpotlight.addEventListener("mouseenter", stopReviewTimer);
-  reviewSpotlight.addEventListener("mouseleave", startReviewTimer);
+  const goPreviousReview = () => { renderReview(reviewIndex - 1); startReviewTimer(); };
+  const goNextReview = () => { renderReview(reviewIndex + 1); startReviewTimer(); };
+  prevReview?.addEventListener("click", goPreviousReview);
+  nextReview?.addEventListener("click", goNextReview);
+  reviewDisplay?.addEventListener("mouseenter", () => { reviewPaused = true; stopReviewTimer(); });
+  reviewDisplay?.addEventListener("mouseleave", () => { reviewPaused = false; startReviewTimer(); });
+  reviewDisplay?.addEventListener("focusin", () => { reviewPaused = true; stopReviewTimer(); });
+  reviewDisplay?.addEventListener("focusout", (event) => {
+    if (!reviewDisplay.contains(event.relatedTarget)) { reviewPaused = false; startReviewTimer(); }
+  });
+  addSwipeNavigation(reviewSpotlight, goPreviousReview, goNextReview);
+  if (reviewDisplay) watchCarouselVisibility(reviewDisplay, (visible) => { reviewInView = visible; startReviewTimer(); });
+  document.addEventListener("visibilitychange", startReviewTimer);
+  prefersReducedMotion.addEventListener?.("change", startReviewTimer);
 
   fetch("assets/data/google-reviews.json", { cache: "no-store" })
     .then((response) => response.ok ? response.json() : [])
     .then((data) => {
       if (!Array.isArray(data)) return;
-      reviews = data.filter((item) => Number(item.rating) >= 4.5 && safeText(item.text));
+      reviews = data.filter((item) => Number(item.rating) >= 4.5 && safeText(item.text) && safeText(item.author_name || item.author));
       if (!reviews.length) return;
-      reviewControls.hidden = reviews.length < 2;
+      if (reviewControls) reviewControls.hidden = reviews.length < 2;
       renderReview(0);
       startReviewTimer();
     })
     .catch(() => {
-      // Graceful fallback: the aggregate rating and direct Google link remain visible.
+      // The first selected review remains visible as a graceful static fallback.
     });
 }
 

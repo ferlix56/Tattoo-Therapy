@@ -8,8 +8,8 @@ This package is the next GitHub Pages update for Tattoo Therapy in Paralimni, Cy
 - **Transparent header/footer wordmark:** retains the existing alpha-transparent script wordmark.
 - **Instagram branding:** the header and contact card use a proper inline Instagram outline mark linked to `@tattootherapycy`.
 - **Artist section:** includes the supplied photograph of the artist working and an edited version of the artist's story supplied by the studio.
-- **Featured project carousel:** four real portfolio images rotate automatically, with manual arrows and dots. Autoplay is disabled for users who prefer reduced motion and pauses while hovered/focused.
-- **Google reviews panel:** keeps the public rating snapshot and direct Google profile link. The carousel is wired to `assets/data/google-reviews.json` and filters for ratings of 4.5 or higher, but no review quotes are fabricated. The feed is currently empty because Google API access is still pending.
+- **Featured project carousel:** four real portfolio images rotate automatically every 5 seconds, with manual arrows, dots and touch swipe. Autoplay pauses while hovered/focused, when off-screen or when the browser tab is hidden, and respects reduced-motion preferences.
+- **Google reviews panel:** shows four selected five-star review excerpts transcribed from screenshots supplied by the studio. The reviews rotate automatically every 7 seconds, include reviewer attribution and link back to the Google listing. The review feed is stored in `assets/data/google-reviews.json`; it is manually curated and does not yet auto-sync because Google API access is still pending.
 - **Existing portfolio:** retains category filters, lightbox, signature collection, cover-up before/after pairs, contact links, WhatsApp booking, Google Maps and responsive navigation.
 
 ## Publishing to GitHub Pages
@@ -25,7 +25,7 @@ All local assets use relative paths and work from the repository's `/Tattoo-Ther
 
 ## Google review feed format
 
-`assets/data/google-reviews.json` is deliberately empty until genuine reviews can be added. The front-end accepts an array with entries like this:
+`assets/data/google-reviews.json` contains four selected five-star review excerpts provided by the studio. The text is kept verbatim for each selected excerpt and ends with an ellipsis where the original review continues.
 
 ```json
 [
@@ -38,9 +38,9 @@ All local assets use relative paths and work from the repository's `/Tattoo-Ther
 ]
 ```
 
-Only entries with a numeric `rating` of **4.5 or higher** and non-empty original `text` are displayed. The carousel rotates automatically when two or more eligible reviews are present. Do not add invented, paraphrased or unattributed testimonials. For API-based updates, use a secure backend; never place Google OAuth credentials or private API secrets in this static GitHub Pages repository.
+Only entries with a numeric `rating` of **4.5 or higher** and non-empty original `text` are displayed. The carousel rotates every seven seconds when two or more eligible reviews are present. It pauses on hover/focus, off-screen, and when the browser tab is hidden; it respects reduced-motion preferences and touch swipe. Do not add invented, paraphrased or unattributed testimonials. For API-based updates, use a secure backend; never place Google OAuth credentials or private API secrets in this static GitHub Pages repository.
 
-The `4.9/5` and `433` review figures shown in the page are a snapshot from the public profile captured on 4 December 2026; they can change and should be refreshed before a later promotion.
+The `4.9/5` and `433` review figures shown in the page are a snapshot from the public profile captured on 4 December 2026; they can change and should be refreshed before a later promotion. The selected review excerpts are manually curated from the screenshots supplied in this conversation and should be checked with the artist before public promotion.
 
 ## Before public promotion
 
