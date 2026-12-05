@@ -113,7 +113,7 @@ if (featuredCarousel) {
   function startTimer() {
     stopTimer();
     if (prefersReducedMotion.matches || paused || !inView || document.hidden || slides.length < 2) return;
-    timer = window.setInterval(() => showSlide(activeIndex + 1), 5000);
+    timer = window.setInterval(() => showSlide(activeIndex + 1), 2000);
   }
   const goPrevious = () => { showSlide(activeIndex - 1); startTimer(); };
   const goNext = () => { showSlide(activeIndex + 1); startTimer(); };
@@ -221,7 +221,7 @@ if (reviewSpotlight) {
   function startReviewTimer() {
     stopReviewTimer();
     if (reviews.length > 1 && !prefersReducedMotion.matches && !reviewPaused && reviewInView && !document.hidden) {
-      reviewTimer = window.setInterval(() => renderReview(reviewIndex + 1), 7000);
+      reviewTimer = window.setInterval(() => renderReview(reviewIndex + 1), 3000);
     }
   }
   const goPreviousReview = () => { renderReview(reviewIndex - 1); startReviewTimer(); };
@@ -254,7 +254,7 @@ if (reviewSpotlight) {
     });
 }
 
-// Scroll reveal and section-aware navigation.
+// Scroll reveal only. Navigation is now document-based across separate pages.
 if ("IntersectionObserver" in window) {
   const revealObserver = new IntersectionObserver((entries, observer) => {
     entries.forEach((entry) => {
@@ -265,18 +265,16 @@ if ("IntersectionObserver" in window) {
     });
   }, { threshold: 0.1 });
   document.querySelectorAll(".reveal").forEach((element) => revealObserver.observe(element));
-
-  const navLinks = [...document.querySelectorAll(".nav-link")];
-  const sections = ["home", "portfolio", "signature", "coverups", "artist", "reviews", "contact"]
-    .map((id) => document.getElementById(id)).filter(Boolean);
-  const sectionObserver = new IntersectionObserver((entries) => {
-    entries.forEach((entry) => {
-      if (entry.isIntersecting) {
-        navLinks.forEach((link) => link.classList.toggle("active", link.getAttribute("href") === `#${entry.target.id}`));
-      }
-    });
-  }, { rootMargin: "-38% 0px -52% 0px" });
-  sections.forEach((section) => sectionObserver.observe(section));
 } else {
   document.querySelectorAll(".reveal").forEach((element) => element.classList.add("visible"));
 }
+
+// Keep the selected page highlighted in the shared navigation.
+const currentFile = (window.location.pathname.split("/").pop() || "index.html").toLowerCase();
+document.querySelectorAll(".nav-link").forEach((link) => {
+  const targetFile = (link.getAttribute("href") || "").split("/").pop().toLowerCase();
+  const active = targetFile === currentFile || (currentFile === "" && targetFile === "index.html");
+  link.classList.toggle("active", active);
+  if (active) link.setAttribute("aria-current", "page");
+  else link.removeAttribute("aria-current");
+});

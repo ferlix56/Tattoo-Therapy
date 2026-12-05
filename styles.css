@@ -368,3 +368,44 @@ h1,h2{font-family:var(--serif);font-weight:500;letter-spacing:-.035em;line-heigh
 .hero-review small .external-icon{width:10px;height:10px}
 .footer-links .external-icon{width:10px;height:10px}
 @media(max-width:760px){.image-open .external-icon{width:17px;height:17px}.filters{max-width:100%}.filter{min-width:0}}
+
+
+/* Multi-page navigation and page layouts */
+.page-main{min-height:55vh}
+.page-main > .section:first-child{padding-top:96px}
+.page-main > .portfolio:first-child{padding-top:96px}
+.page-main > .coverups:first-child{padding-top:96px}
+.page-main > .artist-section:first-child{padding-top:112px}
+.page-main > .reviews-section{padding-top:96px;padding-bottom:100px}
+.page-main > .contact-section:first-child{padding-top:96px}
+.page-main > .trust-bar{margin-top:0}
+.page-signature .signature-section{min-height:600px}
+.signature-examples{max-width:var(--max);margin:0 auto;border-bottom:1px solid var(--line)}
+.signature-example-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:22px}
+.signature-example{min-width:0}
+.signature-example img{width:100%;height:380px;object-fit:cover;background:#171214;filter:saturate(.82) contrast(1.04)}
+.signature-example div{display:flex;flex-direction:column;gap:7px;padding-top:13px}
+.signature-example span{font-size:8px;letter-spacing:.16em;color:#e15a63}
+.signature-example b{font:22px var(--serif);font-weight:500;color:#e8ddda}
+.signature-page-cta{display:flex;gap:12px;flex-wrap:wrap;margin-top:35px}
+.page-home .hero{min-height:calc(100vh - 82px);}
+.page-home .hero-bottom span:last-child{display:none}
+.page-home .ticker{margin-top:0}
+.footer-page-links{display:flex;flex-wrap:wrap;gap:12px 22px;padding:15px 0;border-bottom:1px solid var(--line)}
+.footer-page-links a{font-size:8px;letter-spacing:.13em;text-transform:uppercase;color:#b9aeab}
+.footer-page-links a:hover{color:#fff}
+.nav-link[aria-current="page"]{color:#fff}
+@media(max-width:760px){
+ .page-home .hero{min-height:0;padding-bottom:62px}
+ .page-main > .section:first-child,.page-main > .portfolio:first-child,.page-main > .coverups:first-child,.page-main > .artist-section:first-child,.page-main > .contact-section:first-child{padding-top:68px}
+ .page-main > .reviews-section{padding-top:65px;padding-bottom:70px}
+ .page-signature .signature-section{min-height:0}
+ .signature-example-grid{grid-template-columns:1fr 1fr;gap:18px 12px}
+ .signature-example img{height:250px}
+ .signature-example b{font-size:18px}
+ .signature-example span{font-size:6px;line-height:1.5}
+ .signature-page-cta{flex-direction:column}
+ .signature-page-cta .button{width:100%}
+ .footer-page-links{gap:12px 16px}
+ .footer-page-links a{font-size:7px}
+}
