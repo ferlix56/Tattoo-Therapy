@@ -5,9 +5,7 @@ This version changes the site from a single long-scrolling page into a set of fo
 ## Pages
 
 - `index.html` — Home and the featured tattoo carousel
-- `portfolio.html` — Five category-led galleries (Small Tattoos, Cover-ups, Full Sleeves, Full Back and My Style) with an image-only lightbox
-- `signature.html` — Signature cracked-stone work and selected examples
-- `coverups.html` — Before-and-after cover-up transformations
+- `portfolio.html` — The single home for all five galleries (Small Tattoos, Cover-ups, Full Sleeves, Full Back and My Style), with image-only galleries and a full-size lightbox
 - `artist.html` — Artist portrait, biography and approach
 - `reviews.html` — Google rating snapshot and rotating selected five-star reviews
 - `contact.html` — WhatsApp, Instagram, address, phone and Google links
@@ -40,4 +38,4 @@ No build command is needed. The site is static HTML, CSS and JavaScript. Keep th
 
 ## Portfolio photos
 
-New full-sleeve photographs are stored in `assets/portfolio/full-sleeves/`. Add future images to that folder and include them in the `portfolioGalleries.sleeves` list in `script.js`. Other gallery images are stored in `assets/portfolio/` and `assets/coverups/`.
+New full-sleeve photographs are stored in `assets/portfolio/full-sleeves/`. Add future images to that folder and include them in the `portfolioGalleries.sleeves` list in `script.js`. Other gallery images are stored in `assets/portfolio/` and `assets/coverups/`. Cover-up and signature work are presented only within the Portfolio page. The old `/coverups.html` and `/signature.html` URLs redirect to `/portfolio.html`.
