@@ -5,7 +5,7 @@ This version changes the site from a single long-scrolling page into a set of fo
 ## Pages
 
 - `index.html` — Home and the featured tattoo carousel
-- `portfolio.html` — Full portfolio, filters and image lightbox
+- `portfolio.html` — Five category-led galleries (Small Tattoos, Cover-ups, Full Sleeves, Full Back and My Style) with an image-only lightbox
 - `signature.html` — Signature cracked-stone work and selected examples
 - `coverups.html` — Before-and-after cover-up transformations
 - `artist.html` — Artist portrait, biography and approach
@@ -17,7 +17,7 @@ This version changes the site from a single long-scrolling page into a set of fo
 - Featured artwork rotates every 2 seconds.
 - Reviews rotate every 3 seconds.
 - Both carousels retain swipe, hover/focus pause and reduced-motion handling.
-- Portfolio category filters and lightbox remain on the portfolio page.
+- The portfolio opens with five category choices; each choice opens only its own image gallery. Gallery images have no captions or titles underneath, and tapping an image opens it full-size.
 - Responsive mobile navigation and the mobile overflow fixes are retained.
 - All assets use relative paths and are suitable for Cloudflare Pages static hosting.
 
@@ -36,3 +36,8 @@ No build command is needed. The site is static HTML, CSS and JavaScript. Keep th
 - The Google rating/review count shown on the site is a public listing snapshot and may change. The selected testimonial excerpts are stored locally in `assets/data/google-reviews.json`; automatic Google API synchronisation is not active.
 - Do not remove the `assets` directory.
 - Custom domain: https://tattootherapy.eu
+
+
+## Portfolio photos
+
+New full-sleeve photographs are stored in `assets/portfolio/full-sleeves/`. Add future images to that folder and include them in the `portfolioGalleries.sleeves` list in `script.js`. Other gallery images are stored in `assets/portfolio/` and `assets/coverups/`.

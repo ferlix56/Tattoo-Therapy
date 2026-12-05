@@ -133,42 +133,120 @@ if (featuredCarousel) {
   startTimer();
 }
 
-// Portfolio category filters.
-const filterButtons = [...document.querySelectorAll(".filter")];
-const portfolioCards = [...document.querySelectorAll(".portfolio-card")];
-filterButtons.forEach((button) => {
+// Portfolio category selector: visitors first choose a collection, then see only that gallery.
+const portfolioChooser = document.getElementById("portfolioChooser");
+const portfolioGalleryView = document.getElementById("portfolioGalleryView");
+const portfolioGalleryGrid = document.getElementById("portfolioGalleryGrid");
+const portfolioGalleryTitle = document.getElementById("portfolioGalleryTitle");
+const portfolioBack = document.getElementById("portfolioBack");
+
+const portfolioGalleries = {
+  small: [
+    ["assets/portfolio/minimalist-rose.jpg", "Minimalist fine-line rose tattoo"],
+    ["assets/portfolio/fine-line-butterflies.jpg", "Fine-line butterfly tattoos"],
+    ["assets/portfolio/fine-line-feather.jpg", "Fine-line feather tattoo"],
+    ["assets/portfolio/illustrative-horses.jpg", "Small illustrative horse tattoos"]
+  ],
+  coverups: [
+    ["assets/coverups/forearm-skull-after.jpg", "Completed forearm skull cover-up"],
+    ["assets/coverups/joker-after.jpg", "Completed Joker portrait cover-up"],
+    ["assets/coverups/lion-after.jpg", "Completed lion portrait cover-up"],
+    ["assets/coverups/shoulder-skull-after.jpg", "Completed shoulder skull cover-up"]
+  ],
+  sleeves: [
+    ["assets/portfolio/full-sleeves/sleeve-pharaoh.jpg", "Full sleeve with Egyptian portrait and hieroglyphic details"],
+    ["assets/portfolio/full-sleeves/sleeve-portrait-and-dragon.jpg", "Full sleeve with portrait and dragon imagery"],
+    ["assets/portfolio/full-sleeves/sleeve-story-and-angel.jpg", "Full sleeve with illustrative storytelling and angel imagery"],
+    ["assets/portfolio/full-sleeves/sleeve-dragon-and-florals.jpg", "Full sleeve dragon and floral composition"],
+    ["assets/portfolio/full-sleeves/sleeve-skull-and-octopus.jpg", "Full sleeve with skull and octopus imagery"],
+  ],
+  back: [
+    ["assets/portfolio/full-back-piece.jpg", "Large-scale full-back tattoo with a central meditative figure"]
+  ],
+  style: [
+    ["assets/portfolio/cracked-lettering-01.jpg", "Cracked-stone lettering tattoo"],
+    ["assets/portfolio/cracked-lettering-02.jpg", "Custom cracked-stone lettering composition"],
+    ["assets/portfolio/cracked-lettering-03.jpg", "Cracked-stone lettering with textured shading"],
+    ["assets/portfolio/rose-cross.jpg", "Roses and cross with a cracked-stone effect"],
+    ["assets/portfolio/ornamental-forearm.jpg", "Ornamental forearm tattoo with cracked background"],
+    ["assets/portfolio/ornamental-blackgrey.jpg", "Ornamental black and grey tattoo composition"],
+    ["assets/portfolio/knight-medallion.jpg", "Knight and medallion black and grey tattoo"],
+    ["assets/portfolio/neck-blackwork.jpg", "Blackwork neck tattoo with cracked shading"]
+  ]
+};
+
+function renderPortfolioGallery(categoryId, title) {
+  if (!portfolioGalleryGrid || !portfolioGalleryView || !portfolioChooser) return;
+  const images = portfolioGalleries[categoryId];
+  if (!Array.isArray(images)) return;
+  portfolioGalleryTitle.textContent = title || "Selected work";
+  portfolioGalleryGrid.replaceChildren();
+  images.forEach(([src, alt]) => {
+    const card = document.createElement("article");
+    card.className = "portfolio-card";
+    const button = document.createElement("button");
+    button.className = "portfolio-image";
+    button.type = "button";
+    button.dataset.full = src;
+    button.setAttribute("aria-label", `Open image: ${alt}`);
+    const img = document.createElement("img");
+    img.src = src;
+    img.alt = alt;
+    img.loading = "lazy";
+    img.decoding = "async";
+    const zoom = document.createElement("span");
+    zoom.className = "image-open";
+    zoom.setAttribute("aria-hidden", "true");
+    zoom.textContent = "+";
+    button.append(img, zoom);
+    card.append(button);
+    portfolioGalleryGrid.append(card);
+  });
+  portfolioChooser.hidden = true;
+  portfolioGalleryView.hidden = false;
+  if (portfolioBack) portfolioBack.focus({ preventScroll: true });
+  portfolioGalleryView.scrollIntoView({ behavior: prefersReducedMotion.matches ? "auto" : "smooth", block: "start" });
+}
+
+portfolioChooser?.querySelectorAll("[data-gallery-choice]").forEach((button) => {
   button.addEventListener("click", () => {
-    filterButtons.forEach((item) => item.classList.toggle("active", item === button));
-    const filter = button.dataset.filter;
-    portfolioCards.forEach((card) => {
-      const categories = (card.dataset.category || "").split(/\s+/);
-      card.classList.toggle("is-hidden", filter !== "all" && !categories.includes(filter));
-    });
+    renderPortfolioGallery(button.dataset.galleryChoice, button.dataset.galleryTitle);
   });
 });
 
-// Accessible portfolio lightbox.
+portfolioBack?.addEventListener("click", () => {
+  if (!portfolioGalleryView || !portfolioChooser) return;
+  portfolioGalleryView.hidden = true;
+  portfolioChooser.hidden = false;
+  portfolioChooser.querySelector("[data-gallery-choice]")?.focus({ preventScroll: true });
+  portfolioChooser.scrollIntoView({ behavior: prefersReducedMotion.matches ? "auto" : "smooth", block: "start" });
+});
+
+// Image-only, keyboard-accessible lightbox. A delegated handler supports dynamically rendered galleries.
 const lightbox = document.getElementById("lightbox");
 if (lightbox) {
   const lightboxImage = lightbox.querySelector("img");
-  const lightboxCaption = lightbox.querySelector("p");
   const closeButton = lightbox.querySelector(".lightbox-close");
-  document.querySelectorAll(".portfolio-image").forEach((button) => {
-    button.addEventListener("click", () => {
-      lightboxImage.src = button.dataset.full;
-      lightboxImage.alt = button.querySelector("img").alt;
-      lightboxCaption.textContent = button.dataset.caption || "Tattoo Therapy portfolio";
-      lightbox.classList.add("open");
-      document.body.classList.add("lightbox-open");
-      closeButton.focus();
-    });
-  });
-  const closeLightbox = () => {
+  let lastImageButton = null;
+  function closeLightbox() {
     lightbox.classList.remove("open");
     document.body.classList.remove("lightbox-open");
     lightboxImage.src = "";
-  };
-  closeButton.addEventListener("click", closeLightbox);
+    if (lastImageButton) lastImageButton.focus({ preventScroll: true });
+  }
+  document.addEventListener("click", (event) => {
+    const button = event.target.closest(".portfolio-image");
+    if (!button || !document.body.contains(button)) return;
+    const image = button.querySelector("img");
+    if (!image) return;
+    lastImageButton = button;
+    lightboxImage.src = button.dataset.full || image.currentSrc || image.src;
+    lightboxImage.alt = image.alt || "Tattoo Therapy portfolio photograph";
+    lightbox.classList.add("open");
+    document.body.classList.add("lightbox-open");
+    closeButton.focus();
+  });
+  closeButton?.addEventListener("click", closeLightbox);
   lightbox.addEventListener("click", (event) => {
     if (event.target === lightbox) closeLightbox();
   });
