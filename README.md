@@ -39,3 +39,8 @@ No build command is needed. The site is static HTML, CSS and JavaScript. Keep th
 ## Portfolio photos
 
 New full-sleeve photographs are stored in `assets/portfolio/full-sleeves/`. Add future images to that folder and include them in the `portfolioGalleries.sleeves` list in `script.js`. Other gallery images are stored in `assets/portfolio/` and `assets/coverups/`. Cover-up and signature work are presented only within the Portfolio page. The old `/coverups.html` and `/signature.html` URLs redirect to `/portfolio.html`.
+
+
+## Portfolio category cover update
+
+The five category selection cards now use the studio-provided images: Small Tattoos, Cover Ups, Full Sleeves, Full Back, and My Style. The gallery contents and all other site pages are unchanged.
