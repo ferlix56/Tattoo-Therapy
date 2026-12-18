@@ -64,4 +64,5 @@ Setmore help: [Embed a booking page](https://support.setmore.com/en/articles/490
 
 - `planner.html` is linked from the homepage, Portfolio, Contact page and booking page. It collects project type, placement, size, styles, idea details, reference images, and customer contact preferences.
 - The planner runs entirely in the visitor’s browser. It does not save or upload responses. The final screen offers a prefilled WhatsApp draft and a downloadable text summary; the visitor reviews and sends the draft, and manually attaches any photos in WhatsApp.
+- In the reference photo step, visitors can place an uploaded inspiration image on a shaded front or back body illustration, choose the placement, then drag, resize, rotate and adjust the ink blend. This is a 3D-inspired concept preview, not a fully rotatable anatomical model or a prediction of the final tattoo. Images stay on-device and must be attached manually in WhatsApp.
 - Booking the consultation remains a separate step through the embedded Setmore calendar, which manages Simon’s appointment calendar and notifications.
