@@ -10,6 +10,7 @@ This version changes the site from a single long-scrolling page into a set of fo
 - `reviews.html` — Google rating snapshot and rotating selected five-star reviews
 - `contact.html` — consultation booking, WhatsApp, Instagram, address, phone and Google links
 - `booking.html` — free 30-minute consultation details and Setmore booking calendar
+- `planner.html` — eight-step interactive tattoo project planner with body placement diagram, local image previews, editable summary, WhatsApp draft and download
 
 ## Existing behaviour retained
 
@@ -50,10 +51,17 @@ The five category selection cards now use the studio-provided images: Small Tatt
 
 - `booking.html` is the consultation booking page and is linked from the sitewide header, homepage CTA and Contact page.
 - The service is described on the website as a **free 30-minute consultation only**. It clearly says tattoo sessions are booked separately.
-- `assets/data/setmore-config.js` holds the public Setmore booking page URL. Paste the final `https://...setmore.com/...` link between the quotes. The direct booking button and embedded calendar then appear automatically; WhatsApp remains available as a fallback.
+- `assets/data/setmore-config.js` holds Simon’s service-specific public booking URL. The consultation calendar is embedded in `booking.html` so the customer can choose a time without leaving the Tattoo Therapy website; WhatsApp remains as an enquiry fallback.
 - In Setmore, create a service named **Tattoo Consultation**, set it to **30 minutes** and **free**, and make it bookable by Simon. Configure the booking form with a required custom field for the tattoo idea and fields for placement and approximate size (or one required field asking for all three).
 - In Settings > Booking Page, make sure customers can book the consultation and review the booking page settings before sharing the URL. Setmore's customer contact fields support custom intake fields.
 - Install/sign into the Setmore app on Simon's phone and enable appointment notifications there. Send a test booking after account verification to confirm that the service, calendar and phone alerts work.
 - This project is static HTML/CSS/JavaScript and continues to deploy on Cloudflare Pages with output directory `.` and no build step.
 
 Setmore help: [Embed a booking page](https://support.setmore.com/en/articles/490991-embed-your-booking-page-on-your-website), [copy your booking page URL](https://support.setmore.com/en/articles/491016-add-the-book-now-button-to-your-website), [add customer intake fields](https://support.setmore.com/en/articles/491031-customer-contact-fields).
+
+
+## Tattoo Project Planner
+
+- `planner.html` is linked from the homepage, Portfolio, Contact page and booking page. It collects project type, placement, size, styles, idea details, reference images, and customer contact preferences.
+- The planner runs entirely in the visitor’s browser. It does not save or upload responses. The final screen offers a prefilled WhatsApp draft and a downloadable text summary; the visitor reviews and sends the draft, and manually attaches any photos in WhatsApp.
+- Booking the consultation remains a separate step through the embedded Setmore calendar, which manages Simon’s appointment calendar and notifications.
