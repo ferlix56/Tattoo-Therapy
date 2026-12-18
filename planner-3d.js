@@ -54,6 +54,7 @@ if (canvas) {
   let angleValue = 0;
   let pointerStart = null;
   let currentDesignUrl = null;
+  let usingOriginal = false;
   let removerPromise = null;
   const cutoutUrls = new Map();
   const removalJobs = new Map();
@@ -194,21 +195,30 @@ if (canvas) {
     });
   }
 
-  function applyDesignTexture(sourceUrl, originalUrl) {
+  function applyDesignTexture(sourceUrl, originalUrl, preservePlacement = false) {
     textureLoader.load(sourceUrl, (texture) => {
       if (currentDesignUrl !== originalUrl) {
         texture.dispose();
         return;
       }
+      const keepPlacement = preservePlacement && Boolean(decalObject && decalPosition && decalNormal);
       if (decalTexture) decalTexture.dispose();
       decalTexture = texture;
       texture.colorSpace = THREE.SRGBColorSpace;
       texture.anisotropy = renderer.capabilities.getMaxAnisotropy();
       imageAspect = texture.image.width / texture.image.height || 1;
-      clearDecal();
-      document.getElementById('mockup-hint').textContent = cutoutUrls.has(originalUrl)
-        ? 'Background removed · tap body to place design'
-        : 'Tap body to place design · removing background';
+      if (keepPlacement) {
+        rebuildDecal();
+        document.getElementById('mockup-adjustments').hidden = false;
+      } else {
+        clearDecal();
+      }
+      const sourceToggle = document.getElementById('mockup-source-toggle');
+      sourceToggle.hidden = !cutoutUrls.has(originalUrl);
+      sourceToggle.textContent = usingOriginal ? 'Use AI cutout' : 'Use original photo';
+      document.getElementById('mockup-hint').textContent = usingOriginal
+        ? 'Original photo · tap body to place design'
+        : (cutoutUrls.has(originalUrl) ? 'AI cutout ready · tap body to place design' : 'Preparing image · tap body to place design');
     }, undefined, () => {
       document.getElementById('mockup-hint').textContent = 'Could not load that design. Choose another.';
     });
@@ -217,13 +227,13 @@ if (canvas) {
   async function getBackgroundRemover() {
     if (!removerPromise) {
       removerPromise = import('https://cdn.jsdelivr.net/npm/@huggingface/transformers@4.3.2').then(({ pipeline }) =>
-        pipeline('background-removal', 'onnx-community/ormbg-ONNX', {
+        pipeline('image-segmentation', 'Ko033/isnet-general-use-onnx', {
           progress_callback: (progress) => {
             const hint = document.getElementById('mockup-hint');
             if (progress.status === 'progress' && progress.total) {
               hint.textContent = 'Preparing background remover · ' + Math.round((progress.loaded / progress.total) * 100) + '%';
             } else if (progress.status === 'initiate') {
-              hint.textContent = 'Downloading background remover · about 44 MB once';
+              hint.textContent = 'Downloading background remover · about 46 MB once';
             }
           }
         })
@@ -236,16 +246,82 @@ if (canvas) {
     if (cutoutUrls.has(originalUrl) || removalJobs.has(originalUrl)) return removalJobs.get(originalUrl);
     const job = (async () => {
       try {
-        const segmenter = await getBackgroundRemover();
-        const output = await segmenter(originalUrl);
-        const blob = await output.toBlob();
+        const source = new Image();
+        source.src = originalUrl;
+        await source.decode();
+        const scale = Math.min(1, 1800 / Math.max(source.naturalWidth, source.naturalHeight));
+        const width = Math.max(1, Math.round(source.naturalWidth * scale));
+        const height = Math.max(1, Math.round(source.naturalHeight * scale));
+        const photoCanvas = document.createElement('canvas');
+        photoCanvas.width = width;
+        photoCanvas.height = height;
+        const photoContext = photoCanvas.getContext('2d', { willReadFrequently: true });
+        photoContext.drawImage(source, 0, 0, width, height);
+        const photo = photoContext.getImageData(0, 0, width, height);
+
+        let alpha = null;
+        let transparentPixels = 0;
+        for (let index = 3; index < photo.data.length; index += 4) {
+          if (photo.data[index] < 245) transparentPixels++;
+        }
+        if (transparentPixels / (width * height) > 0.01) {
+          alpha = new Uint8ClampedArray(width * height);
+          for (let pixel = 0; pixel < alpha.length; pixel++) alpha[pixel] = photo.data[pixel * 4 + 3];
+        } else {
+          const segmenter = await getBackgroundRemover();
+          const modelInput = await new Promise((resolve, reject) => photoCanvas.toBlob((blob) => blob ? resolve(blob) : reject(new Error('Could not prepare image for AI.')), 'image/png'));
+          const segments = await segmenter(modelInput, { mask_threshold: 0.28 });
+          const segment = Array.isArray(segments) ? segments[0] : segments;
+          if (!segment?.mask) throw new Error('The image could not be separated into a foreground shape.');
+          const maskCanvas = segment.mask.toCanvas();
+          const alphaCanvas = document.createElement('canvas');
+          alphaCanvas.width = width;
+          alphaCanvas.height = height;
+          const alphaContext = alphaCanvas.getContext('2d', { willReadFrequently: true });
+          alphaContext.filter = 'blur(0.8px)';
+          alphaContext.drawImage(maskCanvas, 0, 0, width, height);
+          alphaContext.filter = 'none';
+          const maskPixels = alphaContext.getImageData(0, 0, width, height).data;
+          alpha = new Uint8ClampedArray(width * height);
+          for (let pixel = 0; pixel < alpha.length; pixel++) alpha[pixel] = maskPixels[pixel * 4];
+        }
+
+        let minX = width, minY = height, maxX = -1, maxY = -1, kept = 0;
+        for (let y = 0; y < height; y++) {
+          for (let x = 0; x < width; x++) {
+            const pixel = y * width + x;
+            const a = alpha[pixel];
+            photo.data[pixel * 4 + 3] = Math.round(photo.data[pixel * 4 + 3] * a / 255);
+            if (a > 32) {
+              kept++;
+              minX = Math.min(minX, x); minY = Math.min(minY, y);
+              maxX = Math.max(maxX, x); maxY = Math.max(maxY, y);
+            }
+          }
+        }
+        const coverage = kept / (width * height);
+        if (coverage < 0.004 || coverage > 0.985 || maxX < 0 || maxY < 0) {
+          throw new Error('The image did not produce a usable cutout.');
+        }
+        photoContext.putImageData(photo, 0, 0);
+        const padding = Math.max(8, Math.round(Math.min(width, height) * 0.025));
+        minX = Math.max(0, minX - padding); minY = Math.max(0, minY - padding);
+        maxX = Math.min(width - 1, maxX + padding); maxY = Math.min(height - 1, maxY + padding);
+        const crop = document.createElement('canvas');
+        crop.width = maxX - minX + 1;
+        crop.height = maxY - minY + 1;
+        crop.getContext('2d').drawImage(photoCanvas, minX, minY, crop.width, crop.height, 0, 0, crop.width, crop.height);
+        const blob = await new Promise((resolve, reject) => crop.toBlob((result) => result ? resolve(result) : reject(new Error('Could not export transparent artwork.')), 'image/png'));
         const cutoutUrl = URL.createObjectURL(blob);
         cutoutUrls.set(originalUrl, cutoutUrl);
-        if (currentDesignUrl === originalUrl) applyDesignTexture(cutoutUrl, originalUrl);
-      } catch (error) {
-        console.warn('Automatic background removal failed; using the original image.', error);
         if (currentDesignUrl === originalUrl) {
-          document.getElementById('mockup-hint').textContent = 'Background removal could not finish · using original';
+          usingOriginal = false;
+          applyDesignTexture(cutoutUrl, originalUrl, true);
+        }
+      } catch (error) {
+        console.warn('Automatic image preparation failed; using the original image.', error);
+        if (currentDesignUrl === originalUrl) {
+          document.getElementById('mockup-hint').textContent = 'Could not isolate the design cleanly · using original';
         }
       } finally {
         removalJobs.delete(originalUrl);
@@ -267,12 +343,14 @@ if (canvas) {
     if (!option || !option.value) {
       clearDecal();
       currentDesignUrl = null;
+      document.getElementById('mockup-source-toggle').hidden = true;
       document.getElementById('mockup-hint').textContent = 'Upload a design to begin';
       return;
     }
     const image = document.querySelectorAll('#reference-previews .preview-card img')[Number(option.value)];
     if (!image) return;
     currentDesignUrl = image.src;
+    usingOriginal = false;
     const source = cutoutUrls.get(currentDesignUrl) || currentDesignUrl;
     applyDesignTexture(source, currentDesignUrl);
     prepareCutout(currentDesignUrl);
@@ -300,6 +378,11 @@ if (canvas) {
     rebuildDecal();
   });
   document.getElementById('mockup-reset').addEventListener('click', clearDecal);
+  document.getElementById('mockup-source-toggle').addEventListener('click', () => {
+    if (!currentDesignUrl || !cutoutUrls.has(currentDesignUrl)) return;
+    usingOriginal = !usingOriginal;
+    applyDesignTexture(usingOriginal ? currentDesignUrl : cutoutUrls.get(currentDesignUrl), currentDesignUrl, true);
+  });
 
   canvas.addEventListener('pointerdown', (event) => { pointerStart = { x: event.clientX, y: event.clientY }; });
   canvas.addEventListener('pointerup', (event) => {
