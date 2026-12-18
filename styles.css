@@ -491,3 +491,32 @@ h1,h2{font-family:var(--serif);font-weight:500;letter-spacing:-.035em;line-heigh
 @media(max-width:720px){.mockup-panel{padding:14px 11px}.mockup-stage{min-height:340px}.mockup-svg{width:min(100%,265px);max-height:380px}.mockup-adjustments{grid-template-columns:1fr 1fr;gap:12px}.mockup-reset{min-height:40px}.mockup-tag{font-size:6px}.mockup-heading h3{font-size:20px}}
 @media(max-width:420px){.mockup-stage{min-height:305px}.mockup-svg{width:min(100%,225px);max-height:330px}.mockup-controls-top{gap:8px}.mockup-controls-top .planner-field>span{font-size:9px}.mockup-controls-top select{padding:10px 8px;font-size:11px}}
 @media(prefers-reduced-motion:reduce){.mockup-svg{transition:none}}
+/* Simplified 3D tattoo placement preview */
+.mockup-panel{margin-top:24px;padding:0;border:1px solid rgba(255,255,255,.1);background:#100d0e}
+.mockup-heading{padding:18px 20px 14px;margin:0;justify-content:space-between}
+.mockup-heading h3{font-size:23px}
+.mockup-heading p{font-size:11px}
+.mockup-tag{font-size:8px;white-space:nowrap}
+.mockup-controls-top{padding:0 20px 12px;align-items:end;grid-template-columns:1fr 1fr;gap:14px}
+.mockup-controls-top .planner-field{margin:0}
+.mockup-controls-top .planner-field>span{font-size:9px}
+.mockup-model-tabs{display:flex;gap:6px}
+.mockup-model-tabs .body-view-tab{flex:1;padding:10px 12px}
+.mockup-stage{height:480px;min-height:0;display:block;border:0;border-top:1px solid rgba(255,255,255,.08);border-bottom:1px solid rgba(255,255,255,.08);background:radial-gradient(ellipse at 50% 42%,#3b2d2d 0%,#1b1516 48%,#100d0e 82%);perspective:none;touch-action:none}
+.mockup-stage:before{display:none}
+#mockup-canvas{display:block;width:100%;height:100%;outline:none;touch-action:none}
+.mockup-loading{position:absolute;inset:0;z-index:3;display:flex;flex-direction:column;justify-content:center;align-items:center;gap:7px;background:rgba(16,13,14,.91);color:#e6dcda;text-align:center}
+.mockup-loading[hidden]{display:none!important}
+.mockup-loading b{font:21px var(--serif);font-weight:500}
+.mockup-loading small{max-width:250px;color:#a89c99;font-size:10px;line-height:1.55}
+.mockup-spinner{width:24px;height:24px;margin-bottom:7px;border:2px solid rgba(255,255,255,.18);border-top-color:#db3c47;border-radius:50%;animation:mockup-spin .8s linear infinite}
+@keyframes mockup-spin{to{transform:rotate(360deg)}}
+.mockup-hint{position:absolute;left:50%;bottom:14px;z-index:2;transform:translateX(-50%);padding:8px 12px;border:1px solid rgba(255,255,255,.13);background:rgba(12,10,10,.75);color:#e3d8d5;font-size:9px;white-space:nowrap;pointer-events:none}
+.mockup-adjustments{grid-template-columns:1fr 1fr auto;align-items:center;padding:15px 20px 4px;gap:16px}
+.mockup-adjustments[hidden]{display:none!important}
+.mockup-slider{font-size:10px}
+.mockup-reset{min-height:38px}
+.mockup-disclaimer{margin:0;padding:14px 20px 17px;font-size:9px}
+@media(max-width:720px){.mockup-panel{padding:0}.mockup-heading{padding:16px 13px 12px}.mockup-heading h3{font-size:21px}.mockup-controls-top{padding:0 13px 11px;gap:9px}.mockup-stage{height:400px}.mockup-adjustments{grid-template-columns:1fr 1fr;padding:13px 13px 3px;gap:12px}.mockup-reset{grid-column:1/-1}.mockup-disclaimer{padding:12px 13px 14px}.mockup-tag{font-size:6px}}
+@media(max-width:420px){.mockup-stage{height:355px}.mockup-heading{gap:7px}.mockup-heading p{font-size:9px}.mockup-tag{letter-spacing:.08em}.mockup-controls-top{grid-template-columns:1fr}.mockup-model-tabs .body-view-tab{padding:9px 10px}}
+@media(prefers-reduced-motion:reduce){.mockup-spinner{animation:none}}

@@ -5,6 +5,7 @@
 <meta name="description" content="Build a tattoo project brief with Tattoo Therapy in Paralimni. Tell Simon about your idea, placement, size and style before booking a consultation."/><meta property="og:type" content="website"/><meta property="og:title" content="Tattoo Project Planner — Tattoo Therapy"/><meta property="og:description" content="Plan your tattoo and prepare a clear project brief for Simon."/><meta property="og:image" content="https://tattootherapy.eu/assets/brand/tattoo-therapy-neon-seal.jpg"/><meta name="author" content="Tattoo Therapy"/>
 <link rel="canonical" href="https://tattootherapy.eu/planner.html"/><link href="favicon.ico" rel="icon" type="image/x-icon"/><link href="assets/brand/favicon-32.png" rel="icon" sizes="32x32" type="image/png"/><link href="assets/brand/apple-touch-icon.png" rel="apple-touch-icon" sizes="180x180"/>
 <link href="https://fonts.googleapis.com" rel="preconnect"/><link crossorigin href="https://fonts.gstatic.com" rel="preconnect"/><link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:wght@400;500;600;700&amp;family=DM+Sans:wght@300;400;500;600;700&amp;display=swap" rel="stylesheet"/><link href="styles.css" rel="stylesheet"/><title>Tattoo Project Planner | Tattoo Therapy, Paralimni</title>
+<script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.169.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.169.0/examples/jsm/"}}</script>
 </head>
 <body class="loading" id="top"><div aria-hidden="true" class="grain"></div>
 <header class="header"><a aria-label="Tattoo Therapy home" class="brand" href="index.html"><img alt="Tattoo Therapy — Love Your Ink" src="assets/brand/tattoo-therapy-wordmark-transparent.png"/></a>
@@ -77,20 +78,18 @@
 <div class="planner-step-heading"><span>06</span><div><h2 id="step6-title">Reference photos</h2><p>Add inspiration images to help explain your direction. Photos stay on this device and are never uploaded by this planner.</p></div></div>
 <div class="upload-panel"><label for="reference-files" class="upload-dropzone"><input id="reference-files" type="file" accept=".jpg,.jpeg,.png,.webp,image/jpeg,image/png,image/webp" multiple/><span class="upload-mark" aria-hidden="true">＋</span><b>Add inspiration photos</b><small>JPG, PNG or WEBP · up to 5 MB each · maximum 8 images</small></label><div id="reference-previews" class="image-preview-grid" aria-live="polite"></div><p id="reference-status" class="upload-status" aria-live="polite">No reference images selected.</p></div>
 <div class="mockup-panel" id="mockup-panel">
-  <div class="mockup-heading"><span class="mockup-heading-mark" aria-hidden="true">✦</span><div><h3>Try a placement preview</h3><p>Place an inspiration image on a shaded body model.</p></div><span class="mockup-tag">CONCEPT PREVIEW</span></div>
+  <div class="mockup-heading"><div><h3>Preview on a 3D model</h3><p>Choose a design, then tap the model to place it.</p></div><span class="mockup-tag">PRIVATE · THIS DEVICE</span></div>
   <div class="mockup-controls-top">
-    <label class="planner-field"><span>Preview image</span><select id="mockup-image-select" aria-label="Choose an inspiration image" disabled><option>Upload an inspiration image first</option></select></label>
-    <label class="planner-field"><span>Placement</span><select id="mockup-placement-select" aria-label="Choose body placement"></select></label>
+    <label class="planner-field"><span>Your design</span><select id="mockup-image-select" aria-label="Choose an inspiration image" disabled><option>Upload an inspiration image first</option></select></label>
+    <div class="planner-field"><span>Model</span><div class="mockup-model-tabs" role="group" aria-label="Choose a body model"><button type="button" class="body-view-tab is-selected" data-model="male" aria-pressed="true">Model 1</button><button type="button" class="body-view-tab" data-model="female" aria-pressed="false">Model 2</button></div></div>
   </div>
-  <div class="mockup-view-tabs" role="group" aria-label="Choose mockup view"><button type="button" class="body-view-tab is-selected" data-mockup-view="front" aria-pressed="true">Front</button><button type="button" class="body-view-tab" data-mockup-view="back" aria-pressed="false">Back</button></div>
-  <div class="mockup-stage" id="mockup-stage"><div class="mockup-empty" id="mockup-empty"><span aria-hidden="true">＋</span><b>Your preview will appear here</b><small>Add an inspiration photo above to place it on the body model.</small></div></div>
+  <div class="mockup-stage" id="mockup-stage"><canvas id="mockup-canvas" aria-label="Interactive three dimensional body model. Rotate the model by dragging, then tap to place your design."></canvas><div class="mockup-loading" id="mockup-empty"><span class="mockup-spinner" aria-hidden="true"></span><b>Loading the 3D model</b><small>The model loads directly in your browser.</small></div><div class="mockup-hint" id="mockup-hint">Drag to rotate · Tap to place design</div></div>
   <div class="mockup-adjustments" id="mockup-adjustments" hidden>
-    <label class="mockup-slider"><span>Size <output id="mockup-scale-value">100%</output></span><input id="mockup-scale" type="range" min="55" max="150" value="100" aria-label="Adjust preview size"/></label>
-    <label class="mockup-slider"><span>Rotation <output id="mockup-rotate-value">0°</output></span><input id="mockup-rotate" type="range" min="-35" max="35" value="0" aria-label="Rotate preview image"/></label>
-    <label class="mockup-slider"><span>Ink blend <output id="mockup-opacity-value">65%</output></span><input id="mockup-opacity" type="range" min="25" max="90" value="65" aria-label="Adjust image blend"/></label>
-    <button type="button" id="mockup-reset" class="mockup-reset">Reset placement</button>
+    <label class="mockup-slider"><span>Size <output id="mockup-scale-value">100%</output></span><input id="mockup-scale" type="range" min="45" max="180" value="100" aria-label="Adjust preview size"/></label>
+    <label class="mockup-slider"><span>Angle <output id="mockup-rotate-value">0°</output></span><input id="mockup-rotate" type="range" min="-180" max="180" value="0" aria-label="Rotate preview design"/></label>
+    <button type="button" id="mockup-reset" class="mockup-reset">Remove design</button>
   </div>
-  <p class="mockup-disclaimer">Drag the image to move it. This 3D-inspired mock-up is only a visual guide; it cannot show exact scale, body curvature, skin tone or final tattoo results. Simon will assess placement and size with you.</p>
+  <p class="mockup-disclaimer">A visual guide only. Drag the model to turn it; tap a body area to place or move the design. This preview does not predict exact tattoo results. Images stay on this device.</p>
 </div>
 
 <div id="existing-tattoo-fields" class="existing-tattoo-fields" hidden><div class="coverup-callout"><b>For cover-ups and reworks</b><p>Clear photos of your existing tattoo help Simon understand the starting point. Simon must personally assess it before confirming what may be possible.</p></div>
@@ -115,5 +114,5 @@
 <div class="planner-privacy-note">The planner does not save your information or upload photos. Your answers and photos stay in this browser until you open WhatsApp. Opening it prepares a draft; nothing is sent to Simon unless you tap Send.</div>
 </section></main>
 <footer class="footer"><div class="footer-top"><a class="footer-brand" href="index.html"><img alt="Tattoo Therapy — Love Your Ink" src="assets/brand/tattoo-therapy-wordmark-transparent.png"/></a><p>Custom tattoos.<br/>Distinctive art. Love your ink.</p><a class="back-top" href="#top">BACK TO TOP <svg aria-hidden="true" class="direction-icon direction-up" focusable="false" viewBox="0 0 24 24"><path d="M12 20V4m-7 7 7-7 7 7"></path></svg></a></div><div class="footer-links"><a href="contact.html">CONTACT</a><a href="reviews.html">REVIEWS</a><a href="artist.html">ARTIST</a><a href="portfolio.html">PORTFOLIO</a></div><div class="footer-bottom"><span>© <span id="year"></span> TATTOO THERAPY</span><span>PARALIMNI · CYPRUS</span></div></footer>
-<script src="assets/data/setmore-config.js"></script><script src="planner.js"></script><script src="script.js"></script>
+<script src="assets/data/setmore-config.js"></script><script src="planner.js"></script><script type="module" src="planner-3d.js"></script><script src="script.js"></script>
 </body></html>

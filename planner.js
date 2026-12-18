@@ -7,11 +7,6 @@
   const names = ["PROJECT TYPE", "PLACEMENT", "SIZE", "STYLE", "YOUR IDEA", "REFERENCE PHOTOS", "YOUR DETAILS", "SUMMARY"];
   const state = { projectType: "", placements: new Set(), size: "", styles: new Set(), referenceImages: [], existingImages: [] };
   let currentStep = 1;
-  let mockupView = "front";
-  let mockupDecal = null;
-  let mockupScale = 1;
-  let mockupRotation = 0;
-  let mockupOpacity = 0.65;
   const byId = (id) => document.getElementById(id);
   const backButton = byId("planner-back");
   const nextButton = byId("planner-next");
@@ -153,7 +148,6 @@
         list.append(chip);
       });
     }
-    refreshMockupPlacementOptions();
   }
 
   form.querySelectorAll(".body-region").forEach((region) => {
@@ -214,17 +208,7 @@
   function updateExistingTattooSection() {
     const show = state.projectType === "Cover-Up" || state.projectType === "Rework an Existing Tattoo";
     byId("existing-tattoo-fields").hidden = !show;
-    refreshMockupPlacementOptions();
     refreshMockupImageOptions();
-    if (state.placements.size) {
-      const preferred = [...state.placements].find((place) => /back/i.test(place));
-      if (preferred) setMockupView("back", false);
-      else {
-        const activeView = form.querySelector("[data-body-view].is-selected");
-        setMockupView(activeView ? activeView.dataset.bodyView : "front", false);
-      }
-    }
-    renderBodyMockup(true);
   }
 
   const typeOk = (file) => {
@@ -293,26 +277,6 @@
     event.target.value = "";
   });
 
-  function refreshMockupPlacementOptions() {
-    const select = byId("mockup-placement-select");
-    if (!select) return;
-    const current = select.value;
-    const placements = [...state.placements];
-    if (byId("full-sleeve-toggle").classList.contains("is-selected")) placements.push("Full sleeve");
-    if (byId("other-placement-toggle").classList.contains("is-selected") && val("other-placement")) placements.push("Other: " + val("other-placement"));
-    select.replaceChildren();
-    placements.forEach((place) => {
-      const option = document.createElement("option");
-      option.value = place;
-      option.textContent = place;
-      select.append(option);
-    });
-    select.disabled = placements.length === 0;
-    if (placements.includes(current)) select.value = current;
-    else if (placements.length) select.value = placements[0];
-    if (currentStep === 6 && state.referenceImages.length) renderBodyMockup(true);
-  }
-
   function refreshMockupImageOptions() {
     const select = byId("mockup-image-select");
     if (!select) return;
@@ -329,169 +293,8 @@
       const selectedIndex = Number(current);
       select.value = Number.isInteger(selectedIndex) && selectedIndex >= 0 && selectedIndex < state.referenceImages.length ? String(selectedIndex) : "0";
     }
-    if (currentStep === 6) renderBodyMockup(true);
+    byId("mockup-image-select").dispatchEvent(new CustomEvent("planner:mockup-images-change"));
   }
-
-  function setMockupView(view, redraw = true) {
-    mockupView = view === "back" ? "back" : "front";
-    form.querySelectorAll("[data-mockup-view]").forEach((button) => setPressed(button, button.dataset.mockupView === mockupView));
-    if (redraw && currentStep === 6) renderBodyMockup(true);
-  }
-
-  function targetRegionName(placement) {
-    if (placement === "Full sleeve") return "Left upper arm";
-    if (placement.startsWith("Other:")) return mockupView === "back" ? "Full back" : "Stomach";
-    return placement;
-  }
-
-  function showMockupEmpty(message) {
-    const stage = byId("mockup-stage");
-    stage.replaceChildren();
-    const empty = document.createElement("div");
-    empty.className = "mockup-empty";
-    const mark = document.createElement("span");
-    mark.setAttribute("aria-hidden", "true");
-    mark.textContent = "＋";
-    const title = document.createElement("b");
-    title.textContent = message || "Your preview will appear here";
-    const note = document.createElement("small");
-    note.textContent = state.referenceImages.length ? "Choose a selected body area and add an inspiration photo to preview it." : "Add an inspiration photo above to place it on the body model.";
-    empty.append(mark, title, note);
-    stage.append(empty);
-    byId("mockup-adjustments").hidden = true;
-  }
-
-  function renderBodyMockup(resetPlacement = false) {
-    if (currentStep !== 6) return;
-    const imageIndex = Number(byId("mockup-image-select").value);
-    const item = Number.isInteger(imageIndex) ? state.referenceImages[imageIndex] : null;
-    if (!item) { showMockupEmpty("Your preview will appear here"); return; }
-    const source = byId("body-" + mockupView);
-    if (!source) return;
-    const clone = source.cloneNode(true);
-    clone.removeAttribute("id");
-    clone.removeAttribute("hidden");
-    clone.classList.add("mockup-svg");
-    clone.setAttribute("role", "img");
-    clone.setAttribute("aria-label", (mockupView === "front" ? "Front" : "Back") + " body mock-up. Drag the design to adjust its placement.");
-    clone.querySelectorAll(".body-region").forEach((region) => {
-      region.removeAttribute("tabindex");
-      region.removeAttribute("role");
-    });
-    const stage = byId("mockup-stage");
-    stage.replaceChildren(clone);
-    const placement = byId("mockup-placement-select").value;
-    const targetName = targetRegionName(placement);
-    const region = [...clone.querySelectorAll("[data-placement]")].find((node) => node.dataset.placement === targetName);
-    if (!region) {
-      showMockupEmpty("Switch to the " + (placement.toLowerCase().includes("back") ? "back" : "front") + " view to preview this area");
-      return;
-    }
-    const box = region.getBBox();
-    if (resetPlacement || !mockupDecal) {
-      mockupDecal = {
-        centerX: box.x + box.width / 2,
-        centerY: box.y + box.height / 2,
-        width: Math.max(22, box.width * 0.68),
-        height: Math.max(24, box.height * 0.6)
-      };
-      mockupScale = 1;
-      mockupRotation = 0;
-      mockupOpacity = 0.65;
-      byId("mockup-scale").value = "100";
-      byId("mockup-rotate").value = "0";
-      byId("mockup-opacity").value = "65";
-    }
-    const ns = "http://www.w3.org/2000/svg";
-    const group = document.createElementNS(ns, "g");
-    group.setAttribute("class", "mockup-decal");
-    group.setAttribute("tabindex", "0");
-    group.setAttribute("role", "button");
-    group.setAttribute("aria-label", "Drag the tattoo concept to reposition it. Use arrow keys for fine adjustment.");
-    const image = document.createElementNS(ns, "image");
-    image.setAttribute("class", "mockup-decal-image");
-    image.setAttribute("preserveAspectRatio", "xMidYMid meet");
-    image.setAttribute("href", item.url);
-    image.setAttributeNS("http://www.w3.org/1999/xlink", "xlink:href", item.url);
-    image.setAttribute("aria-label", "Uploaded tattoo inspiration preview");
-    image.setAttribute("width", "10");
-    image.setAttribute("height", "10");
-    group.append(image);
-    clone.append(group);
-    mockupDecal = { ...mockupDecal, group, image, svg: clone };
-    byId("mockup-adjustments").hidden = false;
-    updateMockupAdjustmentLabels();
-    applyMockupTransform();
-    let dragOffset = null;
-    const svgPoint = (event) => {
-      const point = clone.createSVGPoint();
-      point.x = event.clientX;
-      point.y = event.clientY;
-      return point.matrixTransform(clone.getScreenCTM().inverse());
-    };
-    group.addEventListener("pointerdown", (event) => {
-      event.preventDefault();
-      const point = svgPoint(event);
-      dragOffset = { x: point.x - mockupDecal.centerX, y: point.y - mockupDecal.centerY };
-      group.setPointerCapture(event.pointerId);
-    });
-    group.addEventListener("pointermove", (event) => {
-      if (!dragOffset) return;
-      const point = svgPoint(event);
-      mockupDecal.centerX = Math.max(18, Math.min(342, point.x - dragOffset.x));
-      mockupDecal.centerY = Math.max(18, Math.min(535, point.y - dragOffset.y));
-      applyMockupTransform();
-    });
-    group.addEventListener("pointerup", () => { dragOffset = null; });
-    group.addEventListener("pointercancel", () => { dragOffset = null; });
-    group.addEventListener("keydown", (event) => {
-      const delta = event.shiftKey ? 5 : 1;
-      if (["ArrowUp", "ArrowDown", "ArrowLeft", "ArrowRight"].includes(event.key)) {
-        event.preventDefault();
-        if (event.key === "ArrowUp") mockupDecal.centerY -= delta;
-        if (event.key === "ArrowDown") mockupDecal.centerY += delta;
-        if (event.key === "ArrowLeft") mockupDecal.centerX -= delta;
-        if (event.key === "ArrowRight") mockupDecal.centerX += delta;
-        applyMockupTransform();
-      }
-    });
-  }
-
-  function updateMockupAdjustmentLabels() {
-    byId("mockup-scale-value").textContent = Math.round(mockupScale * 100) + "%";
-    byId("mockup-rotate-value").textContent = mockupRotation + "°";
-    byId("mockup-opacity-value").textContent = Math.round(mockupOpacity * 100) + "%";
-  }
-
-  function applyMockupTransform() {
-    if (!mockupDecal || !mockupDecal.image) return;
-    const width = mockupDecal.width * mockupScale;
-    const height = mockupDecal.height * mockupScale;
-    const x = mockupDecal.centerX - width / 2;
-    const y = mockupDecal.centerY - height / 2;
-    mockupDecal.image.setAttribute("x", String(x));
-    mockupDecal.image.setAttribute("y", String(y));
-    mockupDecal.image.setAttribute("width", String(width));
-    mockupDecal.image.setAttribute("height", String(height));
-    mockupDecal.image.setAttribute("opacity", String(mockupOpacity));
-    mockupDecal.group.setAttribute("transform", "rotate(" + mockupRotation + " " + mockupDecal.centerX + " " + mockupDecal.centerY + ")");
-    updateMockupAdjustmentLabels();
-  }
-
-  function selectedMockupPlacementChanged() {
-    const place = byId("mockup-placement-select").value;
-    if (/back/i.test(place)) setMockupView("back", false);
-    else if (/head|neck|chest|stomach|thigh|knee|calf|ankle|foot|hand/i.test(place)) setMockupView("front", false);
-    renderBodyMockup(true);
-  }
-
-  form.querySelectorAll("[data-mockup-view]").forEach((button) => button.addEventListener("click", () => setMockupView(button.dataset.mockupView)));
-  byId("mockup-image-select").addEventListener("change", () => renderBodyMockup(true));
-  byId("mockup-placement-select").addEventListener("change", selectedMockupPlacementChanged);
-  byId("mockup-scale").addEventListener("input", (event) => { mockupScale = Number(event.target.value) / 100; applyMockupTransform(); });
-  byId("mockup-rotate").addEventListener("input", (event) => { mockupRotation = Number(event.target.value); applyMockupTransform(); });
-  byId("mockup-opacity").addEventListener("input", (event) => { mockupOpacity = Number(event.target.value) / 100; applyMockupTransform(); });
-  byId("mockup-reset").addEventListener("click", () => renderBodyMockup(true));
 
   const val = (id) => byId(id).value.trim();
   function collectSummary() {

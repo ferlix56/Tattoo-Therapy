@@ -1,0 +1,230 @@
+import * as THREE from 'https://cdn.jsdelivr.net/npm/three@0.169.0/build/three.module.js';
+import { OrbitControls } from 'https://cdn.jsdelivr.net/npm/three@0.169.0/examples/jsm/controls/OrbitControls.js';
+import { GLTFLoader } from 'https://cdn.jsdelivr.net/npm/three@0.169.0/examples/jsm/loaders/GLTFLoader.js';
+import { DecalGeometry } from 'https://cdn.jsdelivr.net/npm/three@0.169.0/examples/jsm/geometries/DecalGeometry.js';
+
+const canvas = document.getElementById('mockup-canvas');
+if (canvas) {
+  const stage = document.getElementById('mockup-stage');
+  const loading = document.getElementById('mockup-empty');
+  const imageSelect = document.getElementById('mockup-image-select');
+  const renderer = new THREE.WebGLRenderer({ canvas, antialias: true, alpha: true });
+  renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
+  renderer.outputColorSpace = THREE.SRGBColorSpace;
+  renderer.shadowMap.enabled = true;
+  renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+  const scene = new THREE.Scene();
+  const camera = new THREE.PerspectiveCamera(34, 1, 0.01, 100);
+  const controls = new OrbitControls(camera, canvas);
+  controls.enableDamping = true;
+  controls.dampingFactor = 0.075;
+  controls.enablePan = false;
+  controls.minPolarAngle = Math.PI * 0.18;
+  controls.maxPolarAngle = Math.PI * 0.82;
+  scene.add(new THREE.HemisphereLight(0xffe6d9, 0x282023, 2.05));
+  const keyLight = new THREE.DirectionalLight(0xffe4d7, 3.15);
+  keyLight.position.set(-3.5, 6, 5);
+  scene.add(keyLight);
+  const rimLight = new THREE.DirectionalLight(0xa9444d, 2.3);
+  rimLight.position.set(3.2, 2.5, -4);
+  scene.add(rimLight);
+  const floor = new THREE.Mesh(new THREE.CircleGeometry(2.4, 64), new THREE.MeshStandardMaterial({ color: 0x21191a, roughness: 0.92 }));
+  floor.rotation.x = -Math.PI / 2;
+  floor.position.y = -2.25;
+  floor.receiveShadow = true;
+  scene.add(floor);
+
+  const models = {
+    male: 'https://cdn.mint.gg/owned-artifacts/9cac30e546625e245083cfa106f9b263fbd166582b8c48ba0afaa549f6f3f3cc',
+    female: 'https://cdn.mint.gg/owned-artifacts/6c292244283ecd1c8cbc659dd661c2f9b15518a9e480154d097d3869433f7635'
+  };
+  const loader = new GLTFLoader();
+  const textureLoader = new THREE.TextureLoader();
+  const raycaster = new THREE.Raycaster();
+  const pointer = new THREE.Vector2();
+  let body = null;
+  let decal = null;
+  let decalObject = null;
+  let decalPosition = null;
+  let decalNormal = null;
+  let decalTexture = null;
+  let selectedModel = 'male';
+  let imageAspect = 1;
+  let sizeValue = 1;
+  let angleValue = 0;
+  let pointerStart = null;
+
+  function resize() {
+    const width = Math.max(1, stage.clientWidth);
+    const height = Math.max(1, stage.clientHeight);
+    renderer.setSize(width, height, false);
+    camera.aspect = width / height;
+    camera.updateProjectionMatrix();
+  }
+  new ResizeObserver(resize).observe(stage);
+  resize();
+
+  function clearDecal() {
+    if (decal) {
+      scene.remove(decal);
+      decal.geometry.dispose();
+      decal.material.dispose();
+    }
+    decal = null;
+    decalObject = null;
+    decalPosition = null;
+    decalNormal = null;
+    document.getElementById('mockup-adjustments').hidden = true;
+  }
+
+  function placementSize() {
+    const width = 0.34 * sizeValue;
+    return new THREE.Vector3(width, width / Math.max(0.3, imageAspect), width * 0.38);
+  }
+
+  function orientationFor(normal) {
+    const rotation = new THREE.Quaternion().setFromUnitVectors(new THREE.Vector3(0, 0, 1), normal.clone().normalize());
+    rotation.multiply(new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(0, 0, 1), THREE.MathUtils.degToRad(angleValue)));
+    return new THREE.Euler().setFromQuaternion(rotation);
+  }
+
+  function rebuildDecal() {
+    if (!decalTexture || !decalObject || !decalPosition || !decalNormal) return;
+    if (decal) {
+      scene.remove(decal);
+      decal.geometry.dispose();
+      decal.material.dispose();
+    }
+    decalObject.updateMatrixWorld(true);
+    const geometry = new DecalGeometry(decalObject, decalPosition, orientationFor(decalNormal), placementSize());
+    const material = new THREE.MeshStandardMaterial({
+      map: decalTexture,
+      transparent: true,
+      depthTest: true,
+      depthWrite: false,
+      polygonOffset: true,
+      polygonOffsetFactor: -4,
+      roughness: 0.92,
+      metalness: 0,
+      color: 0x292321
+    });
+    decal = new THREE.Mesh(geometry, material);
+    decal.renderOrder = 2;
+    scene.add(decal);
+  }
+
+  function placeAt(event) {
+    if (!body || !decalTexture) return;
+    const rect = canvas.getBoundingClientRect();
+    pointer.set(((event.clientX - rect.left) / rect.width) * 2 - 1, -((event.clientY - rect.top) / rect.height) * 2 + 1);
+    raycaster.setFromCamera(pointer, camera);
+    const hits = raycaster.intersectObject(body, true).filter((hit) => hit.object.isMesh && hit.face);
+    if (!hits.length) return;
+    const hit = hits[0];
+    decalObject = hit.object;
+    decalPosition = hit.point.clone();
+    decalNormal = hit.face.normal.clone().transformDirection(hit.object.matrixWorld).normalize();
+    rebuildDecal();
+    document.getElementById('mockup-adjustments').hidden = false;
+  }
+
+  function loadBody(modelName) {
+    selectedModel = modelName;
+    clearDecal();
+    if (body) {
+      scene.remove(body);
+      body.traverse((part) => {
+        if (part.isMesh) part.geometry.dispose();
+      });
+      body = null;
+    }
+    loading.hidden = false;
+    loading.querySelector('b').textContent = 'Loading 3D model';
+    loader.load(models[modelName], (gltf) => {
+      body = gltf.scene;
+      body.traverse((part) => {
+        if (!part.isMesh) return;
+        part.castShadow = true;
+        part.receiveShadow = true;
+        if (part.material) part.material.side = THREE.DoubleSide;
+      });
+      const bounds = new THREE.Box3().setFromObject(body);
+      const center = bounds.getCenter(new THREE.Vector3());
+      const height = bounds.max.y - bounds.min.y;
+      const scale = 4.1 / height;
+      body.scale.setScalar(scale);
+      body.position.set(-center.x * scale, -center.y * scale - 0.05, -center.z * scale);
+      scene.add(body);
+      controls.target.set(0, 0, 0);
+      camera.position.set(0, 0.3, 7.6);
+      controls.update();
+      loading.hidden = true;
+      document.getElementById('mockup-hint').textContent = 'Drag to rotate · Tap body to place design';
+    }, undefined, () => {
+      loading.hidden = false;
+      loading.querySelector('b').textContent = '3D model unavailable';
+      loading.querySelector('small').textContent = 'Check your connection, then reload the page to try again.';
+    });
+  }
+
+  function loadDesign() {
+    const option = imageSelect.selectedOptions[0];
+    if (!option || !option.value) {
+      clearDecal();
+      return;
+    }
+    const image = document.querySelectorAll('#reference-previews .preview-card img')[Number(option.value)];
+    if (!image) return;
+    textureLoader.load(image.src, (texture) => {
+      if (decalTexture) decalTexture.dispose();
+      decalTexture = texture;
+      texture.colorSpace = THREE.SRGBColorSpace;
+      texture.anisotropy = renderer.capabilities.getMaxAnisotropy();
+      imageAspect = texture.image.width / texture.image.height || 1;
+      clearDecal();
+      document.getElementById('mockup-hint').textContent = 'Drag to rotate · Tap body to place design';
+    }, undefined, () => {
+      document.getElementById('mockup-hint').textContent = 'Could not load that image. Choose another.';
+    });
+  }
+
+  imageSelect.addEventListener('change', loadDesign);
+  imageSelect.addEventListener('planner:mockup-images-change', loadDesign);
+  document.querySelectorAll('[data-model]').forEach((button) => button.addEventListener('click', () => {
+    document.querySelectorAll('[data-model]').forEach((tab) => {
+      const active = tab === button;
+      tab.classList.toggle('is-selected', active);
+      tab.setAttribute('aria-pressed', String(active));
+    });
+    if (button.dataset.model !== selectedModel) loadBody(button.dataset.model);
+  }));
+
+  document.getElementById('mockup-scale').addEventListener('input', (event) => {
+    sizeValue = Number(event.target.value) / 100;
+    document.getElementById('mockup-scale-value').textContent = Math.round(sizeValue * 100) + '%';
+    rebuildDecal();
+  });
+  document.getElementById('mockup-rotate').addEventListener('input', (event) => {
+    angleValue = Number(event.target.value);
+    document.getElementById('mockup-rotate-value').textContent = angleValue + '°';
+    rebuildDecal();
+  });
+  document.getElementById('mockup-reset').addEventListener('click', clearDecal);
+
+  canvas.addEventListener('pointerdown', (event) => { pointerStart = { x: event.clientX, y: event.clientY }; });
+  canvas.addEventListener('pointerup', (event) => {
+    if (!pointerStart) return;
+    const moved = Math.hypot(event.clientX - pointerStart.x, event.clientY - pointerStart.y);
+    pointerStart = null;
+    if (moved < 7) placeAt(event);
+  });
+  canvas.addEventListener('pointercancel', () => { pointerStart = null; });
+
+  function animate() {
+    requestAnimationFrame(animate);
+    controls.update();
+    renderer.render(scene, camera);
+  }
+  animate();
+  loadBody(selectedModel);
+}
