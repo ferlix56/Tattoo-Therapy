@@ -2,9 +2,9 @@
   const form = document.getElementById("project-planner");
   if (!form) return;
 
-  const totalSteps = 8;
+  const totalSteps = 7;
   const steps = [...form.querySelectorAll(".planner-step")];
-  const names = ["PROJECT TYPE", "PLACEMENT", "SIZE", "STYLE", "YOUR IDEA", "REFERENCE PHOTOS", "YOUR DETAILS", "SUMMARY"];
+  const names = ["PROJECT TYPE", "SIZE", "STYLE", "YOUR IDEA", "REFERENCE PHOTOS", "YOUR DETAILS", "SUMMARY"];
   const state = { projectType: "", placements: new Set(), size: "", styles: new Set(), referenceImages: [], existingImages: [] };
   let currentStep = 1;
   const byId = (id) => document.getElementById(id);
@@ -43,7 +43,7 @@
     controls.classList.toggle("is-summary", currentStep === totalSteps);
     updateProgress();
     globalError.hidden = true;
-    if (currentStep === 6) updateExistingTattooSection();
+    if (currentStep === 5) updateExistingTattooSection();
     if (currentStep === totalSteps) renderSummary();
     if (options.focus !== false) {
       const activeHeading = form.querySelector('[data-step="' + currentStep + '"] h2');
@@ -68,24 +68,11 @@
       setError("projectType", "Choose a project type to continue.");
       return false;
     }
-    if (step === 2) {
-      const otherChosen = byId("other-placement-toggle").getAttribute("aria-pressed") === "true";
-      const otherText = byId("other-placement").value.trim();
-      if (!state.placements.size && !byId("full-sleeve-toggle").classList.contains("is-selected") && !otherChosen) {
-        setError("placement", "Select an area on the diagram, choose Full sleeve or choose Other.");
-        return false;
-      }
-      if (otherChosen && !otherText) {
-        setError("placement", "Please describe the other placement.");
-        byId("other-placement").focus();
-        return false;
-      }
-    }
-    if (step === 3 && !state.size) {
+    if (step === 2 && !state.size) {
       setError("size", "Choose the closest size, or select Not Sure Yet.");
       return false;
     }
-    if (step === 7) {
+    if (step === 6) {
       const required = [byId("customer-name"), byId("customer-email"), byId("customer-phone"), byId("privacy-consent")];
       const invalid = required.find((field) => !field.checkValidity());
       if (invalid) {
@@ -125,67 +112,12 @@
     setError("size", "");
   }));
 
-  function syncPlacementSelections() {
-    form.querySelectorAll(".body-region").forEach((region) => {
-      const selected = state.placements.has(region.dataset.placement);
-      region.classList.toggle("is-selected", selected);
-      region.setAttribute("aria-pressed", String(selected));
-    });
-    const list = byId("selected-placement-list");
-    list.replaceChildren();
-    const places = [...state.placements];
-    if (byId("full-sleeve-toggle").classList.contains("is-selected")) places.push("Full sleeve");
-    if (byId("other-placement-toggle").classList.contains("is-selected") && byId("other-placement").value.trim()) places.push("Other: " + byId("other-placement").value.trim());
-    if (!places.length) {
-      const empty = document.createElement("small");
-      empty.textContent = "No areas selected yet";
-      list.append(empty);
-    } else {
-      places.forEach((place) => {
-        const chip = document.createElement("span");
-        chip.className = "selected-placement-chip";
-        chip.textContent = place;
-        list.append(chip);
-      });
-    }
-  }
-
-  form.querySelectorAll(".body-region").forEach((region) => {
-    const toggle = () => {
-      const place = region.dataset.placement;
-      if (state.placements.has(place)) state.placements.delete(place);
-      else state.placements.add(place);
-      syncPlacementSelections();
-      setError("placement", "");
-    };
-    region.addEventListener("click", toggle);
-    region.addEventListener("keydown", (event) => {
-      if (event.key === "Enter" || event.key === " ") { event.preventDefault(); toggle(); }
-    });
+  document.getElementById("mockup-stage").addEventListener("planner:body-placement", (event) => {
+    const place = String(event.detail?.placement || "").trim();
+    if (!place) return;
+    state.placements.clear();
+    state.placements.add(place);
   });
-
-  form.querySelectorAll("[data-body-view]").forEach((button) => button.addEventListener("click", () => {
-    const view = button.dataset.bodyView;
-    form.querySelectorAll("[data-body-view]").forEach((tab) => setPressed(tab, tab === button));
-    byId("body-front").toggleAttribute("hidden", view !== "front");
-    byId("body-back").toggleAttribute("hidden", view !== "back");
-  }));
-
-  byId("full-sleeve-toggle").addEventListener("click", (event) => {
-    const button = event.currentTarget;
-    setPressed(button, button.getAttribute("aria-pressed") !== "true");
-    syncPlacementSelections();
-    setError("placement", "");
-  });
-  byId("other-placement-toggle").addEventListener("click", (event) => {
-    const button = event.currentTarget;
-    const selected = button.getAttribute("aria-pressed") !== "true";
-    setPressed(button, selected);
-    byId("other-placement-wrap").hidden = !selected;
-    if (selected) byId("other-placement").focus();
-    syncPlacementSelections();
-  });
-  byId("other-placement").addEventListener("input", syncPlacementSelections);
 
   form.querySelectorAll("[data-style]").forEach((button) => button.addEventListener("click", () => {
     const style = button.dataset.style;
@@ -234,7 +166,9 @@
     drawPreviews(kind);
     const base = images.length ? images.length + " image" + (images.length === 1 ? "" : "s") + " selected. Preview only — nothing has been uploaded." : "No images selected.";
     status.textContent = issues.length ? base + " " + issues.join(" ") : base;
-    if (kind === "referenceImages") refreshMockupImageOptions();
+    if (kind === "referenceImages") {
+      refreshMockupImageOptions();
+    }
   }
 
   function drawPreviews(kind) {
@@ -260,7 +194,9 @@
         URL.revokeObjectURL(item.url);
         images.splice(index, 1);
         drawPreviews(kind);
-        if (kind === "referenceImages") refreshMockupImageOptions();
+        if (kind === "referenceImages") {
+          refreshMockupImageOptions();
+        }
         status.textContent = images.length ? images.length + " image" + (images.length === 1 ? "" : "s") + " selected. Preview only — nothing has been uploaded." : "No images selected.";
       });
       figure.append(image, caption, remove);
@@ -299,8 +235,6 @@
   const val = (id) => byId(id).value.trim();
   function collectSummary() {
     const placementValues = [...state.placements];
-    if (byId("full-sleeve-toggle").classList.contains("is-selected")) placementValues.push("Full sleeve");
-    if (byId("other-placement-toggle").classList.contains("is-selected") && val("other-placement")) placementValues.push("Other: " + val("other-placement"));
     return {
       projectType: state.projectType,
       placements: placementValues,
@@ -375,14 +309,14 @@
     projectTitle.textContent = "THE PROJECT";
     projectSection.append(projectTitle);
     appendSummaryRow(projectSection, "Project type", summary.projectType, 1);
-    appendSummaryRow(projectSection, "Placement", summary.placements.join(", "), 2);
-    appendSummaryRow(projectSection, "Approximate size", summary.size, 3);
-    appendSummaryRow(projectSection, "Style", summary.styles.join(", ") || "Not sure yet", 4);
-    appendSummaryRow(projectSection, "Idea", summary.idea, 5);
+    appendSummaryRow(projectSection, "Placement", summary.placements.join(", ") || "Choose a location on the 3D preview", 5);
+    appendSummaryRow(projectSection, "Approximate size", summary.size, 2);
+    appendSummaryRow(projectSection, "Style", summary.styles.join(", ") || "Not sure yet", 3);
+    appendSummaryRow(projectSection, "Idea", summary.idea, 4);
     if (summary.projectType === "Cover-Up" || summary.projectType === "Rework an Existing Tattoo") {
-      appendSummaryRow(projectSection, "Existing tattoo age", summary.existingAge, 6);
-      appendSummaryRow(projectSection, "Existing tattoo size", summary.existingSize, 6);
-      appendSummaryRow(projectSection, "Desired result", summary.coverupGoal, 6);
+      appendSummaryRow(projectSection, "Existing tattoo age", summary.existingAge, 5);
+      appendSummaryRow(projectSection, "Existing tattoo size", summary.existingSize, 5);
+      appendSummaryRow(projectSection, "Desired result", summary.coverupGoal, 5);
     }
     container.append(projectSection);
 
@@ -391,8 +325,8 @@
     const photoTitle = document.createElement("h3");
     photoTitle.textContent = "REFERENCE PHOTOS";
     photoSection.append(photoTitle);
-    appendSummaryPhotos(photoSection, "Inspiration", state.referenceImages, 6);
-    if (summary.projectType === "Cover-Up" || summary.projectType === "Rework an Existing Tattoo") appendSummaryPhotos(photoSection, "Existing tattoo", state.existingImages, 6);
+    appendSummaryPhotos(photoSection, "Inspiration", state.referenceImages, 5);
+    if (summary.projectType === "Cover-Up" || summary.projectType === "Rework an Existing Tattoo") appendSummaryPhotos(photoSection, "Existing tattoo", state.existingImages, 5);
     container.append(photoSection);
 
     const contactSection = document.createElement("section");
@@ -400,10 +334,10 @@
     const contactTitle = document.createElement("h3");
     contactTitle.textContent = "CONTACT DETAILS";
     contactSection.append(contactTitle);
-    appendSummaryRow(contactSection, "Name", summary.name, 7);
-    appendSummaryRow(contactSection, "Email", summary.email, 7);
-    appendSummaryRow(contactSection, "Phone", summary.phone, 7);
-    appendSummaryRow(contactSection, "Preferred contact", summary.contactMethod, 7);
+    appendSummaryRow(contactSection, "Name", summary.name, 6);
+    appendSummaryRow(contactSection, "Email", summary.email, 6);
+    appendSummaryRow(contactSection, "Phone", summary.phone, 6);
+    appendSummaryRow(contactSection, "Preferred contact", summary.contactMethod, 6);
     container.append(contactSection);
   }
 
@@ -417,7 +351,7 @@
       "Phone: " + summary.phone,
       "",
       "Project type: " + summary.projectType,
-      "Placement: " + (summary.placements.join(", ") || "Not sure yet"),
+      "Placement: " + (summary.placements.join(", ") || "Not selected yet — I will choose an area on the 3D preview"),
       "Approximate size: " + summary.size,
       "Style: " + (summary.styles.join(", ") || "Not sure yet"),
       "Idea: " + (summary.idea || "Not provided yet")
@@ -480,6 +414,5 @@
   window.addEventListener("beforeunload", () => {
     [...state.referenceImages, ...state.existingImages].forEach((item) => URL.revokeObjectURL(item.url));
   });
-  syncPlacementSelections();
   showStep(1, { focus: false });
 })();

@@ -10,7 +10,7 @@ This version changes the site from a single long-scrolling page into a set of fo
 - `reviews.html` — Google rating snapshot and rotating selected five-star reviews
 - `contact.html` — consultation booking, WhatsApp, Instagram, address, phone and Google links
 - `booking.html` — free 30-minute consultation details and Setmore booking calendar
-- `planner.html` — eight-step interactive tattoo project planner with body placement diagram, local image previews, editable summary, WhatsApp draft and download
+- `planner.html` — seven-step interactive tattoo project planner with a rotatable 3D body preview, local image previews, editable summary, WhatsApp draft and download
 
 ## Existing behaviour retained
 
@@ -64,6 +64,6 @@ Setmore help: [Embed a booking page](https://support.setmore.com/en/articles/490
 
 - `planner.html` is linked from the homepage, Portfolio, Contact page and booking page. It collects project type, placement, size, styles, idea details, reference images, and customer contact preferences.
 - The planner runs entirely in the visitor’s browser. It does not save or upload responses. The final screen offers a prefilled WhatsApp draft and a downloadable text summary; the visitor reviews and sends the draft, and manually attaches any photos in WhatsApp.
-- In the reference photo step, visitors can preview an uploaded image on a rotatable 3D body model. They can choose one of two models, turn it by dragging, tap a body area to place or move the design, and adjust size and angle. Images stay on-device and must be attached manually in WhatsApp. This is a concept preview, not a prediction of the final tattoo.
-- The 3D viewer uses Three.js from jsDelivr and CC0 body models hosted by Mint: [male model](https://mint.gg/free-3d-models/realistic-male-body-model) and [female model](https://mint.gg/free-3d-models/realistic-female-body-model). The models are public-domain CC0 assets. These services must be reachable for the interactive model to load.
+- In the reference photo step, visitors can preview an uploaded image on a rotatable 3D body model. They choose a model, turn it by dragging, tap a body area to place or move the design, and adjust size and angle. The selected image background is removed automatically on-device for the preview; the original stays available to attach manually in WhatsApp. The first removal may download a 44 MB model. This is a concept preview, not a prediction of the final tattoo.
+- The 3D viewer uses Three.js from jsDelivr and CC0 body models hosted by Mint: [male model](https://mint.gg/free-3d-models/realistic-male-body-model) and [female model](https://mint.gg/free-3d-models/realistic-female-body-model). The background remover uses Transformers.js with the [Apache-2.0 ORMBG model](https://huggingface.co/onnx-community/ormbg-ONNX). These external services must be reachable for the interactive preview and background removal to load.
 - Booking the consultation remains a separate step through the embedded Setmore calendar, which manages Simon’s appointment calendar and notifications.

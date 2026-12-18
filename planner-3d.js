@@ -53,6 +53,10 @@ if (canvas) {
   let sizeValue = 1;
   let angleValue = 0;
   let pointerStart = null;
+  let currentDesignUrl = null;
+  let removerPromise = null;
+  const cutoutUrls = new Map();
+  const removalJobs = new Map();
 
   function resize() {
     const width = Math.max(1, stage.clientWidth);
@@ -126,6 +130,28 @@ if (canvas) {
     decalNormal = hit.face.normal.clone().transformDirection(hit.object.matrixWorld).normalize();
     rebuildDecal();
     document.getElementById('mockup-adjustments').hidden = false;
+    const placement = describePlacement(hit);
+    document.getElementById('mockup-hint').textContent = 'Placed on ' + placement.toLowerCase() + ' · drag model to turn';
+    stage.dispatchEvent(new CustomEvent('planner:body-placement', { detail: { placement } }));
+  }
+
+  function describePlacement(hit) {
+    const bounds = new THREE.Box3().setFromObject(body);
+    const width = Math.max(0.001, bounds.max.x - bounds.min.x);
+    const height = Math.max(0.001, bounds.max.y - bounds.min.y);
+    const y = (hit.point.y - bounds.min.y) / height;
+    const x = Math.abs((hit.point.x - (bounds.min.x + bounds.max.x) / 2) / width);
+    const isFront = hit.point.z >= (bounds.min.z + bounds.max.z) / 2;
+    let area;
+    if (y > 0.88) area = 'Head';
+    else if (y > 0.79) area = 'Neck';
+    else if (y > 0.5 && x > 0.28) area = y > 0.72 ? 'Shoulder' : 'Upper arm';
+    else if (y > 0.5) area = isFront ? (y > 0.67 ? 'Chest' : 'Stomach') : 'Back';
+    else if (y > 0.42) area = isFront ? 'Hip' : 'Lower back';
+    else if (y > 0.25 && x > 0.2) area = 'Thigh';
+    else if (y > 0.16) area = 'Lower leg';
+    else area = 'Ankle or foot';
+    return (x > 0.28 && (area === 'Upper arm' || area === 'Thigh') ? 'Left or right ' : '') + area;
   }
 
   function loadBody(modelName) {
@@ -155,11 +181,12 @@ if (canvas) {
       body.scale.setScalar(scale);
       body.position.set(-center.x * scale, -center.y * scale - 0.05, -center.z * scale);
       scene.add(body);
+      body.updateMatrixWorld(true);
       controls.target.set(0, 0, 0);
       camera.position.set(0, 0.3, 7.6);
       controls.update();
       loading.hidden = true;
-      document.getElementById('mockup-hint').textContent = 'Drag to rotate · Tap body to place design';
+      document.getElementById('mockup-hint').textContent = imageSelect.options.length ? 'Preparing your design…' : 'Upload a design to begin';
     }, undefined, () => {
       loading.hidden = false;
       loading.querySelector('b').textContent = '3D model unavailable';
@@ -167,25 +194,88 @@ if (canvas) {
     });
   }
 
-  function loadDesign() {
-    const option = imageSelect.selectedOptions[0];
-    if (!option || !option.value) {
-      clearDecal();
-      return;
-    }
-    const image = document.querySelectorAll('#reference-previews .preview-card img')[Number(option.value)];
-    if (!image) return;
-    textureLoader.load(image.src, (texture) => {
+  function applyDesignTexture(sourceUrl, originalUrl) {
+    textureLoader.load(sourceUrl, (texture) => {
+      if (currentDesignUrl !== originalUrl) {
+        texture.dispose();
+        return;
+      }
       if (decalTexture) decalTexture.dispose();
       decalTexture = texture;
       texture.colorSpace = THREE.SRGBColorSpace;
       texture.anisotropy = renderer.capabilities.getMaxAnisotropy();
       imageAspect = texture.image.width / texture.image.height || 1;
       clearDecal();
-      document.getElementById('mockup-hint').textContent = 'Drag to rotate · Tap body to place design';
+      document.getElementById('mockup-hint').textContent = cutoutUrls.has(originalUrl)
+        ? 'Background removed · tap body to place design'
+        : 'Tap body to place design · removing background';
     }, undefined, () => {
-      document.getElementById('mockup-hint').textContent = 'Could not load that image. Choose another.';
+      document.getElementById('mockup-hint').textContent = 'Could not load that design. Choose another.';
     });
+  }
+
+  async function getBackgroundRemover() {
+    if (!removerPromise) {
+      removerPromise = import('https://cdn.jsdelivr.net/npm/@huggingface/transformers@4.3.2').then(({ pipeline }) =>
+        pipeline('background-removal', 'onnx-community/ormbg-ONNX', {
+          progress_callback: (progress) => {
+            const hint = document.getElementById('mockup-hint');
+            if (progress.status === 'progress' && progress.total) {
+              hint.textContent = 'Preparing background remover · ' + Math.round((progress.loaded / progress.total) * 100) + '%';
+            } else if (progress.status === 'initiate') {
+              hint.textContent = 'Downloading background remover · about 44 MB once';
+            }
+          }
+        })
+      );
+    }
+    return removerPromise;
+  }
+
+  function prepareCutout(originalUrl) {
+    if (cutoutUrls.has(originalUrl) || removalJobs.has(originalUrl)) return removalJobs.get(originalUrl);
+    const job = (async () => {
+      try {
+        const segmenter = await getBackgroundRemover();
+        const output = await segmenter(originalUrl);
+        const blob = await output.toBlob();
+        const cutoutUrl = URL.createObjectURL(blob);
+        cutoutUrls.set(originalUrl, cutoutUrl);
+        if (currentDesignUrl === originalUrl) applyDesignTexture(cutoutUrl, originalUrl);
+      } catch (error) {
+        console.warn('Automatic background removal failed; using the original image.', error);
+        if (currentDesignUrl === originalUrl) {
+          document.getElementById('mockup-hint').textContent = 'Background removal could not finish · using original';
+        }
+      } finally {
+        removalJobs.delete(originalUrl);
+      }
+    })();
+    removalJobs.set(originalUrl, job);
+    return job;
+  }
+
+  function loadDesign() {
+    const activeUrls = new Set([...document.querySelectorAll('#reference-previews .preview-card img')].map((image) => image.src));
+    for (const [originalUrl, cutoutUrl] of cutoutUrls) {
+      if (!activeUrls.has(originalUrl)) {
+        URL.revokeObjectURL(cutoutUrl);
+        cutoutUrls.delete(originalUrl);
+      }
+    }
+    const option = imageSelect.selectedOptions[0];
+    if (!option || !option.value) {
+      clearDecal();
+      currentDesignUrl = null;
+      document.getElementById('mockup-hint').textContent = 'Upload a design to begin';
+      return;
+    }
+    const image = document.querySelectorAll('#reference-previews .preview-card img')[Number(option.value)];
+    if (!image) return;
+    currentDesignUrl = image.src;
+    const source = cutoutUrls.get(currentDesignUrl) || currentDesignUrl;
+    applyDesignTexture(source, currentDesignUrl);
+    prepareCutout(currentDesignUrl);
   }
 
   imageSelect.addEventListener('change', loadDesign);
